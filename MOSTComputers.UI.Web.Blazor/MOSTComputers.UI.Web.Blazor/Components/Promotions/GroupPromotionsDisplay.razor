@@ -7,6 +7,7 @@
 @inject IPromotionGroupService PromotionGroupService
 @inject IGroupPromotionService GroupPromotionService
 @inject IGroupPromotionImageFileDataService _groupPromotionImageFileDataService
+@inject IGroupPromotionProductBindingsService _groupPromotionProductBindingsService
 
 @{
     int promotionGroupButtonIndex = 0;
@@ -80,13 +81,29 @@
 
             @foreach (GroupPromotionWithImageFileData promotionData in DefaultGroupPromotions)
             {
-                <div id="groupPromotion-default-@promotionData.GroupPromotionContent.Id" class="promotion-group-image-item">
+                bool hasRelatedProducts = promotionData.RelatedProductIds?.Count > 0;
+
+                string groupPromotionImageItemBottomMarginClass = hasRelatedProducts ? string.Empty : "with-margin";
+
+                <div id="groupPromotion-default-@promotionData.GroupPromotionContent.Id"
+                    class="promotion-group-image-item @groupPromotionImageItemBottomMarginClass">
 
                     @if (promotionData.ModifiedPromotionHtml != null)
                     {
                         @((MarkupString)promotionData.ModifiedPromotionHtml)
                     }
                 </div>
+
+                @if (hasRelatedProducts)
+                {
+                    string relatedProductIdsString = string.Join(", ", promotionData.RelatedProductIds!);
+
+                    <button name="openPromotionRelatedProductsPopupButton"
+                        class="btn btn-secondary promotion-group-image-related-products-button"
+                        data-related-group-promotion-ids="@relatedProductIdsString">
+                        Related products
+                    </button>
+                }
             }
         </div>
 
@@ -100,13 +117,29 @@
 
                 @foreach (GroupPromotionWithImageFileData promotionData in kvp.Value)
                 {
-                    <div id="groupPromotion-@promotionData.GroupPromotionContent.Id" class="promotion-group-image-item">
+                    bool hasRelatedProducts = promotionData.RelatedProductIds?.Count > 0;
+
+                    string groupPromotionImageItemBottomMarginClass = hasRelatedProducts ? string.Empty : "with-margin";
+
+                    <div id="groupPromotion-@promotionData.GroupPromotionContent.Id"
+                        class="promotion-group-image-item @groupPromotionImageItemBottomMarginClass">
 
                         @if (promotionData.ModifiedPromotionHtml != null)
                         {
                             @((MarkupString)promotionData.ModifiedPromotionHtml)
                         }
                     </div>
+
+                    @if (hasRelatedProducts)
+                    {
+                        string relatedProductIdsString = string.Join(", ", promotionData.RelatedProductIds!);
+
+                        <button name="openPromotionRelatedProductsPopupButton"
+                            class="btn btn-secondary open-group-promotion-related-products-popup-button"
+                            data-related-group-promotion-ids="@relatedProductIdsString">
+                            Related products
+                        </button>
+                    }
                 }
             </div>
         }
@@ -119,6 +152,7 @@
     {
         public required GroupPromotionContent GroupPromotionContent { get; set; }
         public string? ModifiedPromotionHtml { get; set; }
+        public List<int>? RelatedProductIds { get; init; }
     } 
 
     private Dictionary<PromotionGroup, List<GroupPromotionWithImageFileData>> GroupPromotions { get; set; } = new();
@@ -140,6 +174,9 @@
 
         List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
             = await _groupPromotionImageFileDataService.GetAllInPromotionsAsync(promotionIds);
+
+        Dictionary<int, List<int>> relatedProductIds
+            = await _groupPromotionProductBindingsService.GetAllProductIdsBoundToPromotionsAsync(promotionIds);
 
         List<IGrouping<int?, GroupPromotionContent>> promotionContentsGrouped = groupPromotionContents
             .GroupBy(x => x.GroupId)
@@ -177,10 +214,13 @@
                         return QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
                     });
 
+                List<int>? promotionRelatedProductIds = relatedProductIds.GetValueOrDefault(groupPromotionContent.Id);
+
                 GroupPromotionWithImageFileData promotionData = new()
                 {
                     GroupPromotionContent = groupPromotionContent,
                     ModifiedPromotionHtml = modifiedPromotionHtml,
+                    RelatedProductIds = promotionRelatedProductIds
                 };
 
                 groupPromotionDatas.Add(promotionData);
@@ -207,10 +247,13 @@
                     return QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
                 });
 
+            List<int>? promotionRelatedProductIds = relatedProductIds.GetValueOrDefault(defaultGroupPromotion.Id);
+
             GroupPromotionWithImageFileData promotionData = new()
             {
                 GroupPromotionContent = defaultGroupPromotion,
                 ModifiedPromotionHtml = modifiedPromotionHtml,
+                RelatedProductIds = promotionRelatedProductIds,
             };
 
             DefaultGroupPromotions.Add(promotionData);

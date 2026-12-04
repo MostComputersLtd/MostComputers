@@ -18,26 +18,11 @@ async function resizeHtmlContentInCarousel(carousel) {
 
     const htmlItemsInCarouselIndicators = [...carousel.getElementsByClassName(htmlContentInCarouselIndicatorItemClass)];
 
-    for (const htmlItem of htmlItemsInCarouselViewport) {
-
-        const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselContainerClass}`)
-
-        await waitForAllImagesInContainerToLoad(htmlContainer);
-
-        const scale = Math.min(
-            htmlItem.clientWidth / htmlContainer.scrollWidth,
-            htmlItem.clientHeight / htmlContainer.scrollHeight,
-            1
-        );
-
-        htmlContainer.style.transform = `scale(${scale})`;
-    }
-
     for (const htmlItem of htmlItemsInCarouselIndicators) {
 
         const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselIndicatorContainerClass}`)
 
-        await waitForAllImagesInContainerToLoad(htmlContainer);
+        await waitForAllImagesInContainerToDecode(htmlContainer);
 
         const scale = Math.min(
             htmlItem.clientWidth / htmlContainer.scrollWidth,
@@ -48,27 +33,57 @@ async function resizeHtmlContentInCarousel(carousel) {
         htmlItem.style.width = "inherit";
         htmlContainer.style.transform = `scale(${scale})`;
     }
+
+    for (const htmlItem of htmlItemsInCarouselViewport) {
+
+        const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselContainerClass}`)
+
+        await waitForAllImagesInContainerToDecode(htmlContainer);
+
+        const scale = Math.min(
+            htmlItem.clientWidth / htmlContainer.scrollWidth,
+            htmlItem.clientHeight / htmlContainer.scrollHeight,
+            1
+        );
+
+        htmlContainer.style.transform = `scale(${scale})`;
+    } 
 }
 
-async function waitForAllImagesInContainerToLoad(container) {
+// async function waitForAllImagesInContainerToLoad(container) {
+//
+//     const images = [...container.querySelectorAll('img')];
+//
+//     if (images.length === 0) return;
+//
+//     await Promise.all(
+//
+//         images.map(img => {
+//
+//             if (img.complete) return Promise.resolve();
+//
+//             return new Promise(resolve =>
+//                 img.addEventListener('load', resolve, { once: true }));
+//         })
+//     );
+// }
+
+async function waitForAllImagesInContainerToDecode(container) {
 
     const images = [...container.querySelectorAll('img')];
 
+    await waitForAllImagesToDecode(images);
+}
+
+async function waitForAllImagesToDecode(images) {
+
     if (images.length === 0) return;
 
-    await Promise.all(
-
-        images.map(img => {
-
-            if (img.complete) return Promise.resolve();
-
-            return new Promise(resolve =>
-                img.addEventListener('load', resolve, { once: true }));
-        })
-    );
+    await Promise.all(images.map(image => image.decode()));
 }
 
 async function copyLinkToClipboardAndAnimateCopyButton(uriRelativeToRoot) {
+
     const success = copyLinkToClipboard(uriRelativeToRoot);
 
     if (!success) return;

@@ -17,7 +17,7 @@ internal sealed class UpdatePromotionFileRequestValidator : AbstractValidator<Up
 
         When(x => x.NewFileData != null, () =>
         {
-            RuleFor(x => x.NewFileData!.FileName).NotNullOrWhiteSpace().MaximumLength(FileNameMaxLength);
+            RuleFor(x => x.NewFileData!.FileExtension).NotNullOrWhiteSpace().MaximumLength(FileExtensionMaxLength);
             RuleFor(x => x.NewFileData!.ContentType).NotNullOrWhiteSpace().MaximumLength(ContentTypeMaxLength);
             RuleFor(x => x.NewFileData!.Data).NotNull().NotEmpty();
         });

@@ -19,6 +19,13 @@ internal sealed class GroupPromotionProductBindingsService : IGroupPromotionProd
         return _groupPromotionContentsToProductsRepository.GetAllAsync();
     }
 
+    public Task<Dictionary<int, List<int>>> GetAllProductIdsBoundToPromotionsAsync(IEnumerable<int> promotionIds)
+    {
+        if (!promotionIds.Any()) return Task.FromResult(new Dictionary<int, List<int>>());
+
+        return _groupPromotionContentsToProductsRepository.GetAllProductIdsBoundToPromotionsAsync(promotionIds);
+    }
+
     public Task<List<int>> GetAllProductIdsBoundToPromotionAsync(int promotionId)
     {
         return _groupPromotionContentsToProductsRepository.GetAllProductIdsBoundToPromotionAsync(promotionId);

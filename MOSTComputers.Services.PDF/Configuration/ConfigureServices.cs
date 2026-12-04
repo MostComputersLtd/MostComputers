@@ -134,9 +134,9 @@ public static class ConfigureServices
     {
         services.TryAddPdfBrowserProviderService(chromeHeadlessInstanceOptions);
 
-        services.AddScoped<IPdfHomeOfferFileGeneratorService, PdfHomeOfferFileGeneratorServiceWithHtmlTemplate>(serviceProvider =>
+        services.AddScoped<IPdfHomeOfferFileGeneratorService, NEW_PdfHomeOfferFileGeneratorServiceWithHtmlTemplate>(serviceProvider =>
         {
-            PdfHomeOfferFileGeneratorServiceWithHtmlTemplate pdfInvoiceService = new(htmlHomeOfferTemplateFilePath,
+            NEW_PdfHomeOfferFileGeneratorServiceWithHtmlTemplate pdfInvoiceService = new(htmlHomeOfferTemplateFilePath,
                 serviceProvider.GetRequiredService<IBrowserProviderService>());
 
             return pdfInvoiceService;

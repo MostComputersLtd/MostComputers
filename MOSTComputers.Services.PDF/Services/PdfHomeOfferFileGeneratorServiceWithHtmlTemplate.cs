@@ -79,7 +79,7 @@ internal sealed class PdfHomeOfferFileGeneratorServiceWithHtmlTemplate : IPdfHom
 
         string additionalInfo = homeOfferData.AdditionalInfo ?? string.Empty;
 
-        ChangeHtmlElementInnerHtml(htmlDocument, _homeOfferTemplateOfferNumberElementId, homeOfferData.OfferNumber.ToString());
+        ChangeHtmlElementInnerHtml(htmlDocument, _homeOfferTemplateOfferNumberElementId, homeOfferData.OfferNumber);
         ChangeHtmlElementInnerHtml(htmlDocument, _homeOfferTemplateOfferDateElementId, offerDateAsString);
         ChangeHtmlElementInnerHtml(htmlDocument, _homeOfferTemplateAdditionalInfoElementId, additionalInfo);
 

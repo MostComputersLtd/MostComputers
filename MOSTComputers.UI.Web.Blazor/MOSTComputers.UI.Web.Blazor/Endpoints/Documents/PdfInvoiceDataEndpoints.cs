@@ -6,6 +6,7 @@ using MOSTComputers.Services.DataAccess.Documents.DataAccess.Contracts;
 using MOSTComputers.Services.DataAccess.Documents.Models;
 using MOSTComputers.Services.PDF.Models.Invoices;
 using MOSTComputers.Services.PDF.Services.Contracts;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Documents;
@@ -61,9 +62,9 @@ public static class PdfInvoiceDataEndpoints
         return endpointGroup;
     }
 
-    [ProducesResponseType(400, Description = "The invoice number is missing or invalid.")]
+    [ProducesResponseType<ProblemDetails>(400, DefaultProblemDetailsContentType, Description = "The invoice number is missing or invalid.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access the invoice.")]
-    [ProducesResponseType(404, Description = "The specified invoice does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "The specified invoice does not exist.")]
     private static async Task<IResult> GetInvoicePdfFromInvoiceNumberAsync(
         HttpContext httpContext,
         [FromRoute(Name = "invoiceNumber")]
@@ -76,19 +77,23 @@ public static class PdfInvoiceDataEndpoints
     {
         if (string.IsNullOrWhiteSpace(invoiceNumber))
         {
-            return Results.BadRequest("The invoice number cannot be null or empty.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "The invoice number cannot be null or empty.");
         }
 
         int? invoiceNumberParsed = invoiceRepository.GetInvoiceNumberWithoutPrefix(invoiceNumber);
 
         if (invoiceNumberParsed == null)
         {
-            return Results.BadRequest("The invoice number is invalid.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "The invoice number is invalid.");
         }
 
         Invoice? invoice = await invoiceRepository.GetInvoiceByNumberWithoutPrefixAsync(invoiceNumberParsed.Value);
 
-        if (invoice == null) return Results.NotFound();
+        if (invoice == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(
             httpContext.User, invoice, Policies.ReadInvoiceResource);
@@ -102,7 +107,9 @@ public static class PdfInvoiceDataEndpoints
 
         if (invoiceData is null)
         {
-            return Results.NotFound($"Invoice with number {invoiceNumber} was not found.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                detail: $"Invoice with number {invoiceNumber} was not found.");
         }
 
         Stream fileStream = await pdfInvoiceFileGeneratorService.CreateInvoicePdfAndGetStreamAsync(invoiceData);

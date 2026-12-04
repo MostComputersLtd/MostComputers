@@ -17,6 +17,7 @@ using MOSTComputers.Services.DataAccess.Products.Models.Requests.Promotions.File
 using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.Contracts;
 using MOSTComputers.Services.PromotionFileManagement.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MOSTComputers.Services.DataAccess.Products.Models.Responses.Promotions.PromotionFileInfos;
 
 namespace MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles;
 internal sealed class PromotionFileService : IPromotionFileService
@@ -106,11 +107,18 @@ internal sealed class PromotionFileService : IPromotionFileService
     {
         DateTime createDate = DateTime.Now;
 
+        string fileExtension = createRequest.FileExtension;
+
+        if (fileExtension.StartsWith('.'))
+        {
+            fileExtension = fileExtension[1..];
+        }
+
         PromotionFileInfoCreateRequest promotionFileInfoCreateRequest = new()
         {
             Name = createRequest.Name,
             Active = createRequest.Active,
-            FileName = createRequest.FileName,
+            FileExtension = fileExtension,
             ContentType = createRequest.ContentType,
             ValidFrom = createRequest.ValidFrom,
             ValidTo = createRequest.ValidTo,
@@ -122,23 +130,23 @@ internal sealed class PromotionFileService : IPromotionFileService
             LastUpdateDate = createDate
         };
 
-        OneOf<int, UnexpectedFailureResult> createPromotionFileInfoResult
+        OneOf<PromotionFileInfoInsertResponse, UnexpectedFailureResult> createPromotionFileInfoResult
             = await _promotionFileInfoRepository.InsertAsync(promotionFileInfoCreateRequest);
 
         return await createPromotionFileInfoResult.MatchAsync(
-            async id =>
+            async response =>
             {
                 OneOf<Success, FileAlreadyExistsResult> addFileResult
-                    = await _promotionFileManagementService.AddFileAsync(createRequest.FileName, createRequest.FileData);
+                    = await _promotionFileManagementService.AddFileAsync(response.FileName, createRequest.FileData);
 
                 return addFileResult.Match<OneOf<int, FileAlreadyExistsResult, UnexpectedFailureResult>>(
-                    success => id,
+                    success => response.Id,
                     fileAlreadyExistsResult => fileAlreadyExistsResult);
             },
             unexpectedFailureResult => unexpectedFailureResult);
     }
 
-    public async Task<OneOf<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>> UpdateAsync(
+    public async Task<OneOf<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>> UpdateAsync(
         UpdatePromotionFileRequest updateRequest)
     {
         ValidationResult validationResult = ValidateDefault(_updateRequestValidator, updateRequest);
@@ -156,7 +164,7 @@ internal sealed class PromotionFileService : IPromotionFileService
             updateRequest);
     }
 
-    private async Task<OneOf<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>> UpdateInternalAsync(
+    private async Task<OneOf<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>> UpdateInternalAsync(
         UpdatePromotionFileRequest updateRequest)
     {
         PromotionFileInfo? currentPromotionFileInfo = await _promotionFileInfoRepository.GetByIdAsync(updateRequest.Id);
@@ -173,13 +181,22 @@ internal sealed class PromotionFileService : IPromotionFileService
             return invalidIdValidationResult;
         }
 
-        string newFileName = currentPromotionFileInfo.FileName;
+        string currentFileExtension = Path.GetExtension(currentPromotionFileInfo.FileName);
+
+        currentFileExtension = currentFileExtension[1..];
+
+        string newFileExtension = currentFileExtension;
         string newContentType = currentPromotionFileInfo.ContentType;
 
         if (updateRequest.NewFileData != null)
         {
-            newFileName = updateRequest.NewFileData.FileName;
+            newFileExtension = updateRequest.NewFileData.FileExtension;
             newContentType = updateRequest.NewFileData.ContentType;
+        }
+
+        if (newFileExtension.StartsWith('.'))
+        {
+            newFileExtension = newFileExtension[1..];
         }
 
         DateTime updateDate = DateTime.Now;
@@ -189,7 +206,7 @@ internal sealed class PromotionFileService : IPromotionFileService
             Id = updateRequest.Id,
             Name = updateRequest.Name,
             Active = updateRequest.Active,
-            FileName = newFileName,
+            FileExtension = newFileExtension,
             ContentType = newContentType,
             ValidFrom = updateRequest.ValidFrom,
             ValidTo = updateRequest.ValidTo,
@@ -199,23 +216,23 @@ internal sealed class PromotionFileService : IPromotionFileService
             LastUpdateDate = updateDate,
         };
 
-        OneOf<Success, UnexpectedFailureResult> updatePromotionFileInfoResult
+        OneOf<string, NotFound> updatePromotionFileInfoResult
             = await _promotionFileInfoRepository.UpdateAsync(promotionFileInfoUpdateRequest);
 
         return await updatePromotionFileInfoResult.MatchAsync(
-            async success =>
+            async newFileName =>
             {
                 if (updateRequest.NewFileData is null) return new Success();
 
                 PromotionFileData newFileData = updateRequest.NewFileData;
 
-                if (currentPromotionFileInfo.FileName == newFileData.FileName
+                if (currentFileExtension == newFileExtension
                     && currentPromotionFileInfo.ContentType == newFileData.ContentType)
                 {
                     OneOf<Success, FileDoesntExistResult> updateFileResult = await _promotionFileManagementService.UpdateFileAsync(
                         currentPromotionFileInfo.FileName, updateRequest.NewFileData.Data);
 
-                    return updateFileResult.Map<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>();
+                    return updateFileResult.Map<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>();
                 }
 
                 OneOf<Success, FileDoesntExistResult> deleteFileResult
@@ -223,15 +240,15 @@ internal sealed class PromotionFileService : IPromotionFileService
 
                 if (!deleteFileResult.IsT0)
                 {
-                    return deleteFileResult.Map<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>();
+                    return deleteFileResult.Map<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>();
                 }
 
                 OneOf<Success, FileAlreadyExistsResult> addNewFileResult
                     = await _promotionFileManagementService.AddFileAsync(newFileName, updateRequest.NewFileData.Data);
 
-                return addNewFileResult.Map<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>();
+                return addNewFileResult.Map<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>();
             },
-            unexpectedFailureResult => unexpectedFailureResult);
+            notFound => notFound);
     }
 
     public async Task<OneOf<Success, NotFound, PromotionFileHasRelationsResult, FileDoesntExistResult>> DeleteAsync(

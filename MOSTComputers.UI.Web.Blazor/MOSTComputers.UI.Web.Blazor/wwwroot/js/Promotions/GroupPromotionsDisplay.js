@@ -3,10 +3,14 @@ const promotionImagesListId = "promotionImages";
 
 const promotionGroupItemName = "promotionGroupItem";
 
+const productImageItemOpenPromotionRelatedProductsPopupButtonName = "openPromotionRelatedProductsPopupButton";
+
 const displayedGroupIdAttribute = "data-displayed-group-id";
 const userFocusedPromotionIdAttribute = "data-user-focused-promotion-id";
 
 const itemImageContainerIdAttribute = "data-image-container-id";
+
+const productImageItemOpenPromotionRelatedProductsPopupButtonPromotionIdsAttribute = "data-related-group-promotion-ids";
 
 const activePromotionImagesClass = "active";
 const selectedPromotionGroupClass = "selected";
@@ -31,6 +35,46 @@ export function initEvents() {
 
         promotionGroupItem.addEventListener("click", changeActiveDisplayedGroup);
     }
+
+    const promotionImagesList = document.getElementById(promotionImagesListId);
+
+    const currentActiveImagesContainer = promotionImagesList.querySelector(`.${activePromotionImagesClass}`);
+
+    if (currentActiveImagesContainer != null) {
+        initImagesContainerEvents(currentActiveImagesContainer);
+    }
+}
+
+function initImagesContainerEvents(promotionImagesContainer) {
+
+    const productImageItemOpenPromotionRelatedProductsPopupButtons
+        = promotionImagesContainer.querySelectorAll(`[name='${productImageItemOpenPromotionRelatedProductsPopupButtonName}']`);
+
+    for (const openPromotionRelatedProductsPopupButton of productImageItemOpenPromotionRelatedProductsPopupButtons) {
+
+        openPromotionRelatedProductsPopupButton.addEventListener("click", openPromotionRelatedProductsPopup);
+    }
+}
+
+function clearImagesContainerEvents(promotionImagesContainer) {
+
+    const productImageItemOpenPromotionRelatedProductsPopupButtons
+        = promotionImagesContainer.querySelectorAll(`[name='${productImageItemOpenPromotionRelatedProductsPopupButtonName}']`);
+
+    for (const openPromotionRelatedProductsPopupButton of productImageItemOpenPromotionRelatedProductsPopupButtons) {
+
+        openPromotionRelatedProductsPopupButton.removeEventListener("click", openPromotionRelatedProductsPopup);
+    }
+}
+
+function openPromotionRelatedProductsPopup(e) {
+
+    const openPromotionRelatedProductsPopupButton = e.currentTarget;
+
+    const groupPromotionIdsString
+        = openPromotionRelatedProductsPopupButton.getAttribute(productImageItemOpenPromotionRelatedProductsPopupButtonPromotionIdsAttribute);
+
+    alert(groupPromotionIdsString);
 }
 
 export function scrollToUserFocusedElement() {
@@ -81,6 +125,8 @@ function changeActiveDisplayedGroup(e) {
 
     if (currentActiveImagesContainer != null) {
         currentActiveImagesContainer.classList.remove(activePromotionImagesClass);
+
+        clearImagesContainerEvents(currentActiveImagesContainer);
     }
 
     if (currentActiveGroupButton != null) {
@@ -88,6 +134,8 @@ function changeActiveDisplayedGroup(e) {
     }
 
     newActiveImagesContainer.classList.add(activePromotionImagesClass);
+    initImagesContainerEvents(newActiveImagesContainer);
+
     newActiveGroupButton.classList.add(selectedPromotionGroupClass);
 
     promotionImagesList.scrollTo(0, 0);

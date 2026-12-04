@@ -43,6 +43,7 @@ using MOSTComputers.UI.Web.Blazor.Endpoints.Documents;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Xml;
+using MOSTComputers.UI.Web.Blazor.Endpoints.Json;
 using MOSTComputers.UI.Web.Blazor.Logging;
 using MOSTComputers.UI.Web.Blazor.Models.Configuration;
 using MOSTComputers.UI.Web.Blazor.Services;
@@ -501,6 +502,36 @@ builder.Services.AddProblemDetails(options =>
     };
 });
 
+ServiceDescriptor originalDescriptor =
+    builder.Services.Single(x => x.ServiceType == typeof(IProblemDetailsWriter));
+
+builder.Services.Remove(originalDescriptor);
+
+if (originalDescriptor.ImplementationType != null)
+{
+    builder.Services.AddKeyedSingleton(
+        typeof(IProblemDetailsWriter),
+        CustomJsonProblemDetailsWriter.DefaultProblemDetailsWriterKey,
+        originalDescriptor.ImplementationType);
+}
+else if (originalDescriptor.ImplementationFactory != null)
+{
+    builder.Services.AddKeyedSingleton(
+        typeof(IProblemDetailsWriter),
+        CustomJsonProblemDetailsWriter.DefaultProblemDetailsWriterKey,
+        (serviceProvider, _) => originalDescriptor.ImplementationFactory(serviceProvider));
+}
+else
+{
+    builder.Services.AddKeyedSingleton(
+        typeof(IProblemDetailsWriter),
+        CustomJsonProblemDetailsWriter.DefaultProblemDetailsWriterKey,
+        originalDescriptor.ImplementationInstance!);
+}
+
+builder.Services.TryAddEnumerable(
+    ServiceDescriptor.Singleton<IProblemDetailsWriter, CustomJsonProblemDetailsWriter>());
+
 builder.Services.AddSingleton<IEmailSender<PasswordsTableOnlyUser>, IdentityNoOpEmailSender>();
 
 //builder.Services.AddRateLimiter(options =>
@@ -635,7 +666,7 @@ app.MapScalarApiReference(options =>
     options.Title = "Portal - MOST Computers API Reference";
     options.DarkMode = true;
     options.Theme = ScalarTheme.Mars;
-    options.WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch);
+    //options.WithDefaultHttpClient(ScalarTarget.JavaScript, ScalarClient.Fetch);
     options.ShowDeveloperTools = app.Environment.IsDevelopment() ? DeveloperToolsVisibility.Never : DeveloperToolsVisibility.Never;
     options.Authentication = new ScalarAuthenticationOptions()
     {
@@ -716,6 +747,8 @@ app.MapProductImageDataEndpoints();
 app.MapProductImageFileDataEndpoints();
 app.MapGroupPromotionImageFileDataEndpoints();
 app.MapPromotionFileDataEndpoints();
+
+app.MapGroupPromotionJsonDataEndpoints();
 
 app.MapProductDataComponentEndpoints(razorEndpointBuilder);
 app.MapPromotionGroupPageComponentEndpoints();

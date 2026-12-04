@@ -1,0 +1,556 @@
+﻿@using MOSTComputers.Models.Common
+@using MOSTComputers.Models.Product.Models
+@using MOSTComputers.Models.Product.Models.ProductIdentifiers
+@using MOSTComputers.Services.SearchStringOrigin.Models
+@using MOSTComputers.UI.Web.Common.Product.SearchString
+@using MOSTComputers.UI.Web.Common.Icons
+@using MOSTComputers.UI.Web.Common.Primitives
+@using Microsoft.JSInterop
+@using static MOSTComputers.UI.Web.Common.Utils.DataToTextConversion
+
+@inject IJSRuntime JSRuntime
+
+@if (Product is null)
+{
+    <h4>Product does not exist</h4>
+}
+else
+{
+    bool isValidEAN13Code = false;
+
+    if (Product.PartNumber1 is not null)
+    {
+        isValidEAN13Code = ProductGTINCodeType.EAN13.IsValid(Product.PartNumber1);
+    }
+
+    <div class="full-parent-width">
+        <div class="d-flex flex-column border-2 full-parent-width full-parent-height">
+            <div class="main-info-and-images-container">
+                <div class="name-column">
+                    <div class="main-info-and-download-buttons-container">
+                        <div class="col-lg-7 main-info-container">
+                            <div class="name-and-partnumber-container">
+
+                                @if (ShowProductIdData)
+                                {
+                                    <h4 class="main-product-info-text">ID: @Product.Id</h4>
+                                    <h4 class="main-product-info-text">@Product.Name</h4>
+                                }
+
+                                <h4 class="main-product-info-text @(isValidEAN13Code ? string.Empty : "invalid-ean-code")">EAN: @Product.PartNumber1</h4>
+
+                                <h4 class="main-product-info-text">Part №: @Product.PartNumber2</h4>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-5 align-content-start">
+                            <div class="download-buttons-container">
+                                <a class="btn download-button me-2" href="/api/product/xml/id=@Product.Id" target="_blank" rel="noopener noreferrer">
+                                    XML
+                                </a>
+
+                                @if (IsRenderedInteractively)
+                                {
+                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                        @onclick='() => CopyLinkToClipboardAndAnimateCopyButton(Path.Combine(BaseProductPagePath, $"product/productData/{Product.Id}"))'>
+                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+
+                                        <CopyConfirmationCheckmarkIcon id="copyLinkButtonCheckmark" Classes="copy-link-button-checkmark" LineStroke="#FFFFFF" />
+                                    </button>
+                                }
+                                else
+                                {
+                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                        data-product-id="@Product.Id">
+
+                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+
+                                        <CopyConfirmationCheckmarkIcon
+                                            id="copyLinkButtonCheckmark"
+                                            Classes="copy-link-button-checkmark"
+                                            LineStroke="#FFFFFF" />
+
+                                        <svg id="copyLinkButtonCheckmark"
+                                            class="copy-link-button-checkmark"
+                                            viewBox="0 0 24 24">
+                                            <path d="M4 12 L10 18 L20 6"
+                                                fill="none"
+                                                stroke="#FFFFFF"
+                                                stroke-width="3"
+                                                stroke-linecap="round"
+                                                stroke-linejoin="round"/>
+                                        </svg>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="images-column">
+                    <div class="carousel-container">
+
+                        @if (AllCarouselContent.Count > 0)
+                        {
+                            <Carousel TItem="ProductImageInCarouselDisplayData"
+                                CarouselId="@CarouselId"
+                                Items="AllCarouselContent"
+                                TransitionMs="1000"
+                                AutoPlayOptions="TimeSpan.FromSeconds(6)"
+                                AdditionalIndicatorsListAttributes='new()
+                                {
+                                    {"style", "padding: 0.25em;"}
+                                }'>
+                                <ItemTemplate>
+
+                                    @if (!context.IsUsingHtmlContent)
+                                    {
+                                        <a class="carousel-item" href="@context.ImageSrcOrHtmlContent" target="_blank" rel="noopener noreferrer">
+                                            <img src="@context.ImageSrcOrHtmlContent" class="carousel-item-image" alt="Image">
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <div class="carousel-html-content-item">
+                                            <div class="carousel-html-content-item-promo-marker">ПРОМОЦИЯ!</div>
+
+                                            <div class="carousel-html-content-container">
+                                                @((MarkupString)context.ImageSrcOrHtmlContent)
+                                            </div>
+                                        </div>
+                                    }
+
+                                </ItemTemplate>
+
+                                <ItemIndicatorTemplate>
+
+                                    @if (IsRenderedInteractively)
+                                    {
+                                        <button type="button"
+                                            class="btn carousel-indicator @(context.IsActive ? "active-carousel-indicator" : string.Empty)"
+                                            @onclick="context.GoToItemAsync">
+
+                                            @if (!context.Item.IsUsingHtmlContent)
+                                            {
+                                                <img src="@context.Item.ImageSrcOrHtmlContent" class="carousel-indicator-image" alt="Navigate to image">
+                                            }
+                                            else
+                                            {
+                                                <div class="carousel-indicator-html-content-item">
+                                                    <div class="carousel-indicator-html-content-container">
+
+                                                        @((MarkupString)context.Item.ImageSrcOrHtmlContent)
+                                                    </div>
+                                                </div>
+                                            }
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button"
+                                            name="carouselIndicator"
+                                            class="btn carousel-indicator @(context.IsActive ? "active-carousel-indicator" : string.Empty)"
+                                            data-image-or-html-content-url="@(context.Item.HtmlContentUrl ?? context.Item.ImageSrcOrHtmlContent)">
+
+                                            @if (!context.Item.IsUsingHtmlContent)
+                                            {
+                                                <img src="@context.Item.ImageSrcOrHtmlContent"
+                                                    class="carousel-indicator-image"
+                                                    alt="Navigate to image">
+                                            }
+                                            else
+                                            {
+                                                <div class="carousel-indicator-html-content-item">
+                                                    <div class="carousel-indicator-html-content-container">
+
+                                                        @((MarkupString)context.Item.ImageSrcOrHtmlContent)
+                                                    </div>
+                                                </div>
+                                            }
+                                        </button>
+                                    }
+
+                                </ItemIndicatorTemplate>
+                            </Carousel>
+                        }
+                    </div>
+                </div>
+
+                <div class="price-and-promotion-container">
+                    <div class="price-wrapper">
+                        <div class="price red-and-white-theme">
+
+                            <b class="fw-bold">ЦЕНА:</b>
+
+                            @if (PriceData is not null)
+                            {
+                                <span class="price-display-span">
+                                    @PriceData.DisplayPrice.Amount @GetPriceSuffixStringFromCurrency(PriceData.DisplayPrice.Currency) с ДДС
+
+                                    @if (PriceData.SecondaryDisplayPrice is not null)
+                                    {
+                                        DisplayPrice secondaryDisplayPrice = PriceData.SecondaryDisplayPrice.Value;
+
+                                        <br />
+                                        <span class="secondary-price-display-span">
+                                            (@secondaryDisplayPrice.Amount @GetPriceSuffixStringFromCurrency(secondaryDisplayPrice.Currency))
+                                        </span>
+                                    }
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="price-display-span">
+                                    @Product.Price @(Product.Currency is not null ? GetPriceSuffixStringFromCurrency(Product.Currency.Value) : string.Empty) с ДДС
+                                    <br />
+                                    <span class="secondary-price-display-span">
+                                        (@Product.Price @(Product.Currency is not null ? GetPriceSuffixStringFromCurrency(Product.Currency.Value) : string.Empty))
+                                    </span>
+                                </span>
+                            }
+                        </div>
+
+                        @{
+                            int? promotionPictureId = Product.AlertPictureId;
+
+                            if (promotionPictureId is null || promotionPictureId <= 0)
+                            {
+                                promotionPictureId = Product.PromotionPictureId;
+                            }
+
+                            bool isInfoPromotionActive = (Product.AlertExpireDate is null || Product.AlertExpireDate >= DateTime.Now);
+                        }
+
+                        @if (promotionPictureId > 0 && isInfoPromotionActive)
+                        {
+                            <div class="promotion-picture-container red-and-white-theme">
+                               <MOSTComputers.UI.Web.Blazor.Components.Product.Promotion.PromotionImage PromotionPictureId="@promotionPictureId.Value"/>
+                            </div>
+                        }
+
+                        @if (ProductPromotions is not null && ProductPromotions.Count > 0)
+                        {
+                            <div class="promotions red-and-white-theme">
+
+                                @foreach (MOSTComputers.Models.Product.Models.Promotions.Promotion promotion in ProductPromotions)
+                                {
+                                    string? promotionTypeString = null;
+
+                                    if (promotion.Type is not null)
+                                    {
+                                        promotionTypeString = promotion.Type.Value switch
+                                        {
+                                            1 => "Promotion",
+                                            2 => "Consignation",
+                                            _ => null
+                                        };
+                                    }
+
+                                    string? expirationDateString = null;
+
+                                    <div class="promotion mt-1">
+                                        <div class="promotion-period">
+
+                                            @if (promotionTypeString is not null)
+                                            {
+                                                <p class="promotion-type-text">@promotionTypeString:</p>
+                                            }
+                                            else
+                                            {
+                                                <p class="promotion-type-text">Promo:</p>
+                                            }
+
+                                            @if (!string.IsNullOrWhiteSpace(promotion.Name))
+                                            {
+                                                <p>@promotion.Name</p>
+                                            }
+                                        </div>
+
+                                        @if (promotion.DiscountEUR is not null && promotion.DiscountEUR > 0.00M)
+                                        {
+                                            <p>Discount: @promotion.DiscountEUR @GetPriceSuffixStringFromCurrency(Currency.EUR)</p>
+                                        }
+                                        else if (promotion.DiscountUSD is not null && promotion.DiscountUSD > 0.00M)
+                                        {
+                                            <p>Discount: @promotion.DiscountUSD @GetPriceSuffixStringFromCurrency(Currency.USD)</p>
+                                        }
+
+                                        @if (promotion.ExpirationDate is not null)
+                                        {
+                                            if (promotion.ExpirationDate.Value.TimeOfDay == TimeSpan.Zero)
+                                            {
+                                                expirationDateString = promotion.ExpirationDate.Value.ToString("d");
+                                            }
+                                            else
+                                            {
+                                                expirationDateString = promotion.ExpirationDate.Value.ToString();
+                                            }
+                                        }
+
+                                        @if (promotion.StartDate is not null)
+                                        {
+                                            string startDateString;
+
+                                            if (promotion.StartDate.Value.TimeOfDay == TimeSpan.Zero)
+                                            {
+                                                startDateString = promotion.StartDate.Value.ToString("d");
+                                            }
+                                            else
+                                            {
+                                                startDateString = promotion.StartDate.Value.ToString();
+                                            }
+
+                                            if (promotion.ExpirationDate is not null)
+                                            {
+                                                <p>@startDateString - @expirationDateString</p>
+                                            }
+                                            else
+                                            {
+                                                <p>Starts on: @startDateString</p>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <p>Expires on: @expirationDateString</p>
+                                        }
+
+                                        @if (promotion.MinimumQuantity is not null && promotion.MinimumQuantity > 0)
+                                        {
+                                            <p>Min Qty: @promotion.MinimumQuantity</p>
+                                        }
+
+                                        @if (promotion.MaximumQuantity is not null && promotion.MaximumQuantity > 0)
+                                        {
+                                            <p>Max Qty: @promotion.MaximumQuantity</p>
+                                        }
+
+                                        @if (promotion.QuantityIncrement is not null && promotion.QuantityIncrement > 0)
+                                        {
+                                            <p>Qty Increment: @promotion.QuantityIncrement</p>
+                                        }
+
+                                        @if (promotion.ExpQuantity is not null && promotion.ExpQuantity > 0)
+                                        {
+                                            <p>Expire Qty: @promotion.ExpQuantity</p>
+                                        } 
+
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        
+            @if (ProductSearchStringParts is not null && ProductSearchStringParts.Count > 0)
+            {
+                <div class="full-parent-width mb-2">
+                    <h6>
+                        Search String:
+                    </h6>
+                </div>
+
+                <div class="full-parent-width mb-2">
+                    <h5>
+                        @(Product.SearchString ?? "-")
+                    </h5>
+                </div>
+
+                <ProductSearchStringOriginTable SearchStringOriginDataList="ProductSearchStringParts" />
+            }
+
+            @{
+                List<ProductPropertyDisplayData>? productPropertiesCopy = null;
+
+                List<ProductPropertyDisplayData> productLinks = new();
+
+                if (ProductProperties is not null)
+                {
+                    productPropertiesCopy = new(ProductProperties);
+
+                    for (int i = 0; i < productPropertiesCopy.Count; i++)
+                    {
+                        ProductPropertyDisplayData property = productPropertiesCopy[i];
+
+                        if (property.ProductCharacteristic.KWPrCh != ProductCharacteristicType.Link) continue;
+
+                        productLinks.Add(property);
+
+                        productPropertiesCopy.RemoveAt(i);
+
+                        i--;
+                    }
+                }
+            }
+
+            @if (productPropertiesCopy is not null && productPropertiesCopy.Count > 0)
+            {
+                <div class="props-section-container">
+                    <section class="props-section">
+                        @foreach (ProductPropertyDisplayData property in productPropertiesCopy)
+                        {
+                            <div class="props-section-item">
+                                <strong>@property.Name:</strong><br /><p class="props-section-item-value-text">@property.Value</p>
+                            </div>
+                        }
+                    </section>
+                </div>
+            }
+
+            @if (productLinks.Count > 0)
+            {
+                <div class="links-section-container">
+                    <ul class="links-section">
+                        @foreach (ProductPropertyDisplayData property in productLinks)
+                        {
+                            <li class="links-section-item">
+                                <p>@property.Name:&nbsp;</p>
+                                <a href="@property.Value" class="related-link" target="_blank">@property.Value</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    public struct DisplayPrice
+    {
+        public required decimal Amount { get; init; }
+        public required Currency Currency { get; init; }
+    }
+
+    public sealed class ProductPriceData
+    {
+        public required DisplayPrice DisplayPrice { get; init; }
+        public DisplayPrice? SecondaryDisplayPrice { get; init; }
+    }
+
+    public sealed class ProductPropertyDisplayData
+    {
+        public required ProductCharacteristicDisplayData ProductCharacteristic { get; init; }
+        public string? Name { get; init; }
+        public string? Value { get; init; }
+        public int? DisplayOrder { get; init; }
+    }
+
+    public sealed class ProductCharacteristicDisplayData
+    {
+        public int Id { get; init; }
+        public int? CategoryId { get; init; }
+        public bool? Active { get; init; }
+        public ProductCharacteristicType? KWPrCh { get; init; }
+    }
+
+    public sealed class ProductImageDisplayData
+    {
+        public required string ImageSrc { get; init; }
+    }
+
+    public sealed class ProductImageInCarouselDisplayData
+    {
+        public required string ImageSrcOrHtmlContent { get; init; }
+        public string? HtmlContentUrl { get; init; }
+        public bool IsUsingHtmlContent { get; init; } = false;
+    }
+
+    public sealed class ProductRelatedGroupPromotionDisplayData
+    {
+        public required string HtmlContent { get; init; }
+        public required string HtmlContentUrl { get; init; }
+    }
+
+    private const string copyLinkButtonId = "copyLinkButton";
+    private const string copyLinkButtonTextId = "copyLinkButtonText";
+    private const string copyLinkButtonCheckmarkId = "copyLinkButtonCheckmark";
+
+    private const string copyLinkButtonCheckedClass = "link-copied";
+
+    private string CarouselId = "productDataCarousel";
+
+    private bool IsRenderedInteractively => AssignedRenderMode != null;
+
+    [Parameter, EditorRequired] public required string BaseProductPagePath { get; set; }
+
+    [Parameter] public bool UseNewModuleScriptLogic { get; set; } = false;
+
+    [Parameter] public bool ShowProductIdData { get; set; } = false;
+
+    [Parameter] public Product? Product { get; set; }
+    [Parameter] public ProductPriceData? PriceData { get; set; }
+
+    [Parameter] public List<ProductPropertyDisplayData>? ProductProperties { get; set; }
+    [Parameter] public List<ProductImageDisplayData>? ProductImages { get; set; }
+
+    private List<ProductImageInCarouselDisplayData> AllCarouselContent = new();
+
+    [Parameter] public List<ProductRelatedGroupPromotionDisplayData>? ProductRelatedGroupPromotions { get; set; }
+    [Parameter] public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
+    [Parameter] public List<MOSTComputers.Models.Product.Models.Promotions.Promotion>? ProductPromotions { get; set; }
+
+    private IJSObjectReference? _jsModule = null;
+
+    protected override void OnParametersSet()
+    {
+        AllCarouselContent.Clear();
+
+        if (ProductRelatedGroupPromotions?.Count > 0)
+        {
+            @foreach (ProductRelatedGroupPromotionDisplayData promotionDisplayData in ProductRelatedGroupPromotions)
+            {
+                AllCarouselContent.Add(new()
+                {
+                    ImageSrcOrHtmlContent = promotionDisplayData.HtmlContent,
+                    HtmlContentUrl = promotionDisplayData.HtmlContentUrl,
+                    IsUsingHtmlContent = true,
+                });
+            }
+        }
+
+        if (ProductImages?.Count > 0)
+        {
+            @foreach (ProductImageDisplayData productImageDisplayData in ProductImages)
+            {
+                AllCarouselContent.Add(new()
+                {
+                    ImageSrcOrHtmlContent = productImageDisplayData.ImageSrc,
+                    IsUsingHtmlContent = false,
+                });
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && IsRenderedInteractively)
+        {
+            _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/Product/ProductData.razor.js");
+        }
+    }
+
+    private async Task CopyLinkToClipboardAndAnimateCopyButton(string url)
+    {
+        if (_jsModule == null) return;
+
+        await _jsModule.InvokeVoidAsync("copyLinkToClipboardAndAnimateCopyButton", url);
+    }
+
+    public static ProductPropertyDisplayData Map(ProductProperty productProperty, ProductCharacteristic productCharacteristic)
+    {
+        return new ProductPropertyDisplayData
+        {
+            ProductCharacteristic = new ProductCharacteristicDisplayData
+            {
+                Id = productCharacteristic.Id,
+                CategoryId = productCharacteristic.CategoryId,
+                Active = productCharacteristic.Active,
+                KWPrCh = productCharacteristic.KWPrCh
+            },
+            Name = productProperty.Characteristic,
+            Value = productProperty.Value,
+            DisplayOrder = productProperty.DisplayOrder
+        };
+    }
+}

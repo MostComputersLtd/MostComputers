@@ -44,7 +44,7 @@ export async function openAddRelatedProductsToPromotionPopup(initialGroupId = nu
     {
         method: "GET",
         headers: {
-            "Accept": "application/html"
+            "Accept": "text/html"
         }
     });
 
@@ -90,7 +90,7 @@ export async function searchRelatedProductsAndDisplayResults() {
             method: "POST",
             headers: {
                 "Content-type": "application/json",
-                "Accept": "application/html"
+                "Accept": "text/html"
             },
             body: JSON.stringify(searchData)
         });
@@ -409,7 +409,7 @@ async function toggleRelatedProductSelection(productId, relatedProductSearchResu
     {
         method: "GET",
         headers: {
-            "Accept": "application/html"
+            "Accept": "text/html, application/problem+json"
         }
     });
 
@@ -487,12 +487,12 @@ async function updateRelatedProductsSelection(relatedProductSearchResultElements
 
 async function addRelatedProductsToPromotionEditor(promotionEditRelatedProductsTable, productIds) {
 
-    const response = await fetch(`api/components/promotionGroups/relatedProduct`,
+    const response = await fetch(`api/components/promotionGroups/relatedProducts`,
     {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "Accept": "application/html"
+            "Accept": "text/html, application/problem+json"
         },
         body: JSON.stringify(productIds)
     });

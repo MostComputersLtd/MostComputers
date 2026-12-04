@@ -133,6 +133,13 @@
 .promotion-group-image-item {
     max-width: 100%;
     max-height: 100%;
+}
+
+.promotion-group-image-item.with-margin {
+    margin-bottom: 1em;
+}
+
+.promotion-group-image-related-products-button {
     margin-bottom: 1em;
 }
 

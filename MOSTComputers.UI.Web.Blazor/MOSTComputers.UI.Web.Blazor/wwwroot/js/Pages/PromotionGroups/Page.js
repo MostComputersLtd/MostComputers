@@ -1,4 +1,5 @@
 ﻿import * as fetchWithAuthRedirect from "../../Authentication/FetchWithAuthRedirect.js";
+import * as antiforgeryUtils from "../../Common/AntiforgeryUtils.js";
 import * as common from "./Common.js";
 import * as promotionEditor from "./PromotionEditor.js";
 import * as promotionGroupEditor from "./PromotionGroupEditor.js";
@@ -29,8 +30,8 @@ export async function searchGroupPromotions() {
         method: "POST",
         headers: {
             'Content-Type': "application/json",
-            'Accept': "application/html",
-            "RequestVerificationToken": document.getElementById(common.antiforgeryTokenInputId).value
+            'Accept': "text/html",
+            [antiforgeryUtils.antiforgeryHeaderName]: antiforgeryUtils.getAntiforgeryTokenValue()
         },
         body: JSON.stringify(searchOptions)
     });

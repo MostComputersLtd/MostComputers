@@ -385,9 +385,13 @@ public sealed class GroupPromotionService : IGroupPromotionService
 
                 string contentType = imageUpsertRequest.ContentType;
 
-                int contentTypeSlashIndex = contentType.IndexOf('/');
+                // int contentTypeSlashIndex = contentType.IndexOf('/');
+                //
+                // string contentTypeWithDotForExtension = contentType.Insert(contentTypeSlashIndex + 1, ".");
 
-                string contentTypeWithDotForExtension = contentType.Insert(contentTypeSlashIndex + 1, ".");
+                string formattedFileExtension = GetExtensionWithDotFromExtensionOrFileName(imageUpsertRequest.FileExtension)!;
+
+                string contentTypeWithDotForExtension = "image/" + formattedFileExtension;
 
             Console.WriteLine($"IN THE UPDATE DB IMAGE SECTION {existingImageId}, {contentTypeWithDotForExtension}, {imageUpsertRequest.Image.Length}");
 
@@ -411,8 +415,6 @@ public sealed class GroupPromotionService : IGroupPromotionService
                 }
 
                 string fileName;
-
-                string formattedFileExtension = GetExtensionWithDotFromExtensionOrFileName(imageUpsertRequest.FileExtension)!;
 
                 formattedFileExtension = formattedFileExtension.ToLower();
 
@@ -530,9 +532,13 @@ public sealed class GroupPromotionService : IGroupPromotionService
         string fileExtension,
         string? customFileNameWithoutExtension)
     {
-        int contentTypeSlashIndex = contentType.IndexOf('/');
+        // int contentTypeSlashIndex = contentType.IndexOf('/');
+        //
+        // string contentTypeWithDotForExtension = contentType.Insert(contentTypeSlashIndex + 1, ".");
 
-        string contentTypeWithDotForExtension = contentType.Insert(contentTypeSlashIndex + 1, ".");
+        string formattedFileExtension = GetExtensionWithDotFromExtensionOrFileName(fileExtension)!;
+
+        string contentTypeWithDotForExtension = "image/" + formattedFileExtension;
 
         GroupPromotionImageCreateRequest imageCreateRequest = new()
         {
@@ -555,8 +561,6 @@ public sealed class GroupPromotionService : IGroupPromotionService
         int imageId = imageInsertResult.AsT0;
 
         string fileName;
-
-        string formattedFileExtension = GetExtensionWithDotFromExtensionOrFileName(fileExtension)!;
 
         formattedFileExtension = formattedFileExtension.ToLower();
 

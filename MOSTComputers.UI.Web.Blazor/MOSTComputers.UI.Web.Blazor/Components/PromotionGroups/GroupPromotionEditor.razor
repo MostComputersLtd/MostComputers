@@ -64,7 +64,7 @@
 
         <div class="promotion-edit-row">
             <label for="promotionName" class="promotion-edit-input-label">Name</label>
-            <input id="promotionName" class="promotion-edit-input" value="@PromotionData.Name"/>
+            <input id="promotionName" class="promotion-edit-input" value="@PromotionData.Name" maxlength="50"/>
         </div>  
 
         <div class="promotion-edit-row multiple-fields">
@@ -192,10 +192,10 @@
                 class="promotion-edit-input promotion-edit-html-content">
                 @PromotionData.HtmlContent
             </div>
-
         </div>
 
-        <p>&lt;br&gt;&lt;br&gt;&lt;img src=""/&gt;&lt;br&gt;&lt;br&gt;</p>
+        <p>Example: &lt;br&gt;&lt;br&gt;&lt;img src=""/&gt;&lt;br&gt;&lt;br&gt;</p>
+        <p>Example with link: &lt;br&gt;&lt;br&gt;&lt;a href="" target="_blank"&gt;&lt;img src=""/&gt;&lt;/a&gt;&lt;br&gt;&lt;br&gt;</p>
 
         <div class="promotion-edit-related-products-container">
 

@@ -45,7 +45,6 @@ internal static class PromotionFileEditorPageComponentEndpoints
         [FromForm(Name = "validTo")] public DateOnly? ValidTo { get; init; }
         [FromForm(Name = "description")] public string? Description { get; init; }
         [FromForm(Name = "relatedProducts")] public string? RelatedProducts { get; init; }
-        [FromForm(Name = "preferredFileName")] public string? PreferredFileName { get; init; }
         [FromForm(Name = "selectedFile")] public IFormFile? SelectedFile { get; init; }
     }
 
@@ -58,7 +57,6 @@ internal static class PromotionFileEditorPageComponentEndpoints
         [FromForm(Name = "validTo")] public DateOnly? ValidTo { get; init; }
         [FromForm(Name = "description")] public string? Description { get; init; }
         [FromForm(Name = "relatedProducts")] public string? RelatedProducts { get; init; }
-        [FromForm(Name = "preferredFileName")] public string? PreferredFileName { get; init; }
         [FromForm(Name = "selectedFile")] public IFormFile? SelectedFile { get; init; }
     }
 
@@ -288,20 +286,11 @@ internal static class PromotionFileEditorPageComponentEndpoints
             validTo = new DateTime(request.ValidTo.Value, _dayStartTimeOnly);
         }
 
-        string? preferredNameWithoutExtension = request.PreferredFileName;
-
         string currentUserName = httpContext.User.Identity?.Name!;
 
         string fileName = selectedFileData.FileName.Trim();
 
-        string? newFileName = fileName;
-
         string fileExtension = Path.GetExtension(fileName);
-
-        if (!string.IsNullOrWhiteSpace(preferredNameWithoutExtension))
-        {
-            newFileName = preferredNameWithoutExtension + fileExtension;
-        }
 
         byte[] fileData = await GetFileDataFromBrowserFileAsync(selectedFileData);
 
@@ -316,7 +305,7 @@ internal static class PromotionFileEditorPageComponentEndpoints
             Active = request.Active ?? false,
             ValidFrom = validFrom,
             ValidTo = validTo,
-            FileName = newFileName,
+            FileExtension = fileExtension,
             ContentType = selectedFileData.ContentType,
             Description = description,
             RelatedProductsString = relatedProductsString,
@@ -407,51 +396,20 @@ internal static class PromotionFileEditorPageComponentEndpoints
             validTo = new DateTime(request.ValidTo.Value, _dayStartTimeOnly);
         }
 
-        string? preferredNameWithoutExtension = request.PreferredFileName;
-
         string currentUserName = httpContext.User.Identity?.Name!;
 
         PromotionFileData? newFileData = null;
 
         if (selectedFileData is not null)
         {
-            string newFileName = selectedFileData.Name.Trim();
-
-            if (!string.IsNullOrWhiteSpace(preferredNameWithoutExtension))
-            {
-                newFileName = preferredNameWithoutExtension + Path.GetExtension(selectedFileData.Name);
-            }
+            string fileExtension = Path.GetExtension(selectedFileData.Name);
 
             byte[] fileData = await GetFileDataFromBrowserFileAsync(selectedFileData);
 
             newFileData = new()
             {
-                FileName = newFileName[1..],
+                FileExtension = fileExtension,
                 ContentType = selectedFileData.ContentType,
-                Data = fileData,
-            };
-        }
-        else if (!string.IsNullOrWhiteSpace(preferredNameWithoutExtension))
-        {
-            using Stream? promotionFileDataStream = await promotionFileService.GetFileDataByIdAsync(existingPromotionFileId);
-
-            if (promotionFileDataStream == null)
-            {
-                return Results.Problem(
-                    statusCode: StatusCodes.Status500InternalServerError,
-                    detail: GenericErrorDetail);
-            }
-
-            using MemoryStream memoryStream = new();
-
-            await promotionFileDataStream.CopyToAsync(memoryStream);
-
-            byte[] fileData = memoryStream.ToArray();
-
-            newFileData = new()
-            {
-                FileName = preferredNameWithoutExtension + Path.GetExtension(promotionFile.FileName),
-                ContentType = promotionFile.ContentType,
                 Data = fileData,
             };
         }
@@ -473,11 +431,11 @@ internal static class PromotionFileEditorPageComponentEndpoints
             UpdateUserName = currentUserName,
         };
 
-        OneOf<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult> updateResult
+        OneOf<Success, OneOf.Types.NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult> updateResult
             = await promotionFileService.UpdateAsync(updatePromotionFileRequest);
 
         return await updateResult.MatchAsync<
-            Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult, IResult>(
+            Success, OneOf.Types.NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, IResult>(
             async success =>
             {
                 PromotionFileInfo? promotionFileInfo = await promotionFileService.GetByIdAsync(existingPromotionFileId);
@@ -486,6 +444,10 @@ internal static class PromotionFileEditorPageComponentEndpoints
                 {
                     PromotionFileInfo = promotionFileInfo,
                 });
+            },
+            notFound =>
+            {
+                return Results.Problem(statusCode: StatusCodes.Status404NotFound);
             },
             validationResult => ValidationResultProblem(validationResult),
             fileDoesntExistResult =>
@@ -499,12 +461,6 @@ internal static class PromotionFileEditorPageComponentEndpoints
                 return Results.Problem(
                     statusCode: StatusCodes.Status500InternalServerError,
                     detail: "File already exists");
-            },
-            unexpectedFailureResult =>
-            {
-                return Results.Problem(
-                    statusCode: StatusCodes.Status500InternalServerError,
-                    detail: GenericErrorDetail);
             });
     }
 

@@ -13,7 +13,7 @@ internal sealed class CreatePromotionFileRequestValidator : AbstractValidator<Cr
             .GreaterThan(x => x.ValidFrom)
             .When(x => x.ValidFrom != null && x.ValidTo != null);
 
-        RuleFor(x => x.FileName).NotNullOrWhiteSpace().MaximumLength(FileNameMaxLength);
+        RuleFor(x => x.FileExtension).NotNullOrWhiteSpace().MaximumLength(FileExtensionMaxLength);
         RuleFor(x => x.FileData).NotNull().NotEmpty();
         RuleFor(x => x.ContentType).NotNullOrWhiteSpace().MaximumLength(ContentTypeMaxLength);
         RuleFor(x => x.Description).NotEmptyOrWhiteSpace().MaximumLength(DescriptionMaxLength);

@@ -4,7 +4,7 @@ import * as conversionUtils from "../../Common/ConversionUtils.js"
 import * as tableOrdering from "./TableOrdering.js";
 import * as productEditorImageFilePopup from "./ProductEditorImageFilePopup.js";
 import * as promotionFilePopup from "./SingleProductEditorPopup/PromotionFilePopup.js";
-import * as singleProductEditorPopup from "./SingleProductEditorPopup/SingleProductPopupEditor.js";
+import * as singleProductEditorPopup from "./SingleProductEditorPopup/SingleProductEditorPopup.js";
 
 const productNewStatusSelectId = "productNewStatusSelect";
 const userInputId = "userInput";

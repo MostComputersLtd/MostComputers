@@ -165,6 +165,8 @@ public static class PromotionGroupsPageComponentEndpoints
 
     private const string _promotionFileVersionQueryParameter = "v";
 
+    private const string _invalidImageHtmlRepresentationsErrorDetail = "Invalid images in HTML Content";
+
     public static IEndpointConventionBuilder MapPromotionGroupPageComponentEndpoints(this IEndpointRouteBuilder endpoints)
     {
         RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupRoute)
@@ -182,7 +184,7 @@ public static class PromotionGroupsPageComponentEndpoints
 
         endpointGroup.MapGet("/addRelatedProductsPopup", GetAddRelatedProductsToPromotionPopupComponentAsync);
 
-        endpointGroup.MapPost("/relatedProduct", GetGroupPromotionRelatedProductComponentsAsync);
+        endpointGroup.MapPost("/relatedProducts", GetGroupPromotionRelatedProductComponentsAsync);
 
         endpointGroup.MapPost("/search", GetGroupPromotionsListAsync);
         endpointGroup.MapPost("/searchRelatedProducts", GetAddRelatedProductsSearchResultsComponentAsync);
@@ -213,8 +215,6 @@ public static class PromotionGroupsPageComponentEndpoints
         [FromServices] IGroupPromotionService groupPromotionService,
         [FromBody] GroupPromotionSearchData? searchData = null)
     {
-        httpContext.Response.ContentType = "application/html";
-
         List<GroupPromotionContent> groupPromotions;
         List<PromotionGroup> promotionGroups;
 
@@ -366,7 +366,7 @@ public static class PromotionGroupsPageComponentEndpoints
         [FromServices] IProductService productService,
         [FromRoute] int? id = null)
     {
-        if (id == null) return Results.NotFound();
+        if (id == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         return await GetGroupPromotionEditorAsync(
             httpContext,
@@ -422,7 +422,7 @@ public static class PromotionGroupsPageComponentEndpoints
 
         if (groupPromotionContent == null)
         {
-            return Results.NotFound(id.Value);
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         HttpRequest httpRequest = httpContext.Request;
@@ -519,7 +519,7 @@ public static class PromotionGroupsPageComponentEndpoints
     {
         PromotionGroup? promotionGroup = await promotionGroupService.GetByIdAsync(id);
 
-        if (promotionGroup == null) return Results.NotFound();
+        if (promotionGroup == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         (List<Manufacturer> manufacturers, int? relatedManufacturerId) = await GetManufacturersForGroupEditorPopupAsync(
             promotionGroup, manufacturerService, manufacturerToPromotionGroupRelationService);
@@ -600,7 +600,7 @@ public static class PromotionGroupsPageComponentEndpoints
         {
             UserInputString = request.SearchData,
             ManufacturerId = request.ManufacturerId,
-            ProductStatus = request.AvailableOnly == true ? ProductStatusSearchOptions.AvailableAndCall : null,
+            ProductStatus = request.AvailableOnly == true ? ProductStatusSearchOptions.Available : ProductStatusSearchOptions.AvailableAndCall,
         };
 
         List<MOSTComputers.Models.Product.Models.Product> searchResults
@@ -616,7 +616,7 @@ public static class PromotionGroupsPageComponentEndpoints
         [FromRoute] int? productId,
         [FromServices] IProductService productService)
     {
-        if (productId == null) return Results.BadRequest();
+        if (productId == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
 
         MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId.Value);
 
@@ -630,7 +630,7 @@ public static class PromotionGroupsPageComponentEndpoints
         [FromBody] List<int>? productIds,
         [FromServices] IProductService productService)
     {
-        if (productIds == null) return Results.BadRequest();
+        if (productIds == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
 
         List<MOSTComputers.Models.Product.Models.Product> products = await productService.GetByIdsAsync(productIds);
         
@@ -655,7 +655,7 @@ public static class PromotionGroupsPageComponentEndpoints
             || !Uri.IsWellFormedUriString(imageUrl, UriKind.Absolute)
             || imageUrlData.ContentType == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         string? imageUrlToCompare = imageUrl;
@@ -668,7 +668,7 @@ public static class PromotionGroupsPageComponentEndpoints
         if (!Uri.TryCreate(imageUrlToCompare, UriKind.Absolute, out Uri? result)
             || !DoesUriMatchOriginWithRequest(result, httpContext.Request))
         {
-            return Results.BadRequest();
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
         }
 
         return new RazorComponentResult<GroupPromotionEditorImage>(new
@@ -693,7 +693,7 @@ public static class PromotionGroupsPageComponentEndpoints
             || !Uri.IsWellFormedUriString(imageUrl, UriKind.Absolute)
             || imageUrlData!.ContentType == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         string? imageUrlToCompare = imageUrl;
@@ -706,7 +706,7 @@ public static class PromotionGroupsPageComponentEndpoints
         if (!Uri.TryCreate(imageUrlToCompare, UriKind.Absolute, out Uri? result)
             || !DoesUriMatchOriginWithRequest(result, httpContext.Request))
         {
-            return Results.BadRequest();
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
         }
 
         return new RazorComponentResult<PromotionGroupEditorPopupImage>(new
@@ -769,7 +769,9 @@ public static class PromotionGroupsPageComponentEndpoints
             {
                 if (imageFile.Length > _maxPromotionImageSize)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(
+                        statusCode: StatusCodes.Status400BadRequest,
+                        detail: "File too large");
                 }
 
                 Stream imageStream = imageFile.OpenReadStream();
@@ -801,7 +803,12 @@ public static class PromotionGroupsPageComponentEndpoints
             {
                 return transformHtmlContentResult.Match(
                     x => throw new UnreachableException(),
-                    invalidImageRequestResult => Results.BadRequest());
+                    invalidImageRequestResult =>
+                    {
+                        return Results.Problem(
+                            statusCode: StatusCodes.Status400BadRequest,
+                            detail: _invalidImageHtmlRepresentationsErrorDetail);
+                    });
             }
 
             htmlContent = transformHtmlContentResult.AsT0;
@@ -828,9 +835,9 @@ public static class PromotionGroupsPageComponentEndpoints
 
         return result.Match(
             createResult => Results.Ok(createResult.Id),
-            validationResult => Results.BadRequest(),
-            imageFileAlreadyExistsResult => Results.BadRequest(),
-            unexpectedFailureResult => Results.StatusCode(500));
+            validationResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            imageFileAlreadyExistsResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            unexpectedFailureResult => Results.Problem(statusCode: StatusCodes.Status500InternalServerError));
     }
 
     private static async Task<IResult> UpdatePromotionAsync(
@@ -839,7 +846,7 @@ public static class PromotionGroupsPageComponentEndpoints
         [FromServices] IGroupPromotionImageCrudService groupPromotionImageService,
         [FromServices] IGroupPromotionImageFileService groupPromotionImageFileService)
     {
-        if (groupPromotionUpdateRequest.Id == null) return Results.BadRequest();
+        if (groupPromotionUpdateRequest.Id == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
 
         List<GroupPromotionImageCreateRequest>? promotionImageCreateRequests = groupPromotionUpdateRequest.PromotionImageCreateRequests;
         List<GroupPromotionImageChangeFileRequest>? promotionImageChangeFileRequests = groupPromotionUpdateRequest.PromotionImageChangeFileRequests;
@@ -859,7 +866,7 @@ public static class PromotionGroupsPageComponentEndpoints
                     || imageCreateRequest.ImageIndex < 0
                     || imageCreateRequest.ImageIndex > totalImagesCount)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
                 IFormFile? imageFile = imageCreateRequest.ImageFile;
@@ -867,7 +874,7 @@ public static class PromotionGroupsPageComponentEndpoints
                 if (imageFile == null
                     || imageFile.Length > _maxPromotionImageSize)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
                 Stream imageStream = imageFile.OpenReadStream();
@@ -886,7 +893,10 @@ public static class PromotionGroupsPageComponentEndpoints
 
                 int imageIndex = imageCreateRequest.ImageIndex.Value;
 
-                if (imageUpsertRequests[imageIndex] != null) return Results.BadRequest();
+                if (imageUpsertRequests[imageIndex] != null)
+                {
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+                }
 
                 imageUpsertRequests[imageIndex] = imageUpsertRequest;
             }
@@ -912,12 +922,15 @@ public static class PromotionGroupsPageComponentEndpoints
                     || changeFileRequest.ImageIndex < 0
                     || changeFileRequest.ImageIndex > totalImagesCount)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
                 int? imageId = changeFileRequest.Id;
 
-                if (imageId == null) return Results.BadRequest();
+                if (imageId == null) 
+                {
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+                }
 
                 GroupPromotionImage? existingImage = currentImages!.FirstOrDefault(x => x.Id == imageId);
                 GroupPromotionImageFileData? existingImageFile = currentImageFiles!.FirstOrDefault(x => x.ImageId == imageId);
@@ -927,12 +940,12 @@ public static class PromotionGroupsPageComponentEndpoints
                 if (imageFile == null
                     || imageFile.Length > _maxPromotionImageSize)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
                 if (existingImage == null)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
                 string imageFileExtension = Path.GetExtension(imageFile.FileName);
@@ -941,7 +954,7 @@ public static class PromotionGroupsPageComponentEndpoints
                     || Path.GetExtension(existingImageFile.FileName) != imageFileExtension
                     || existingImageFile.ContentType != imageFile.ContentType)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
                 Stream imageStream = imageFile.OpenReadStream();
@@ -961,7 +974,10 @@ public static class PromotionGroupsPageComponentEndpoints
 
                 int imageIndex = changeFileRequest.ImageIndex.Value;
 
-                if (imageUpsertRequests[imageIndex] != null) return Results.BadRequest();
+                if (imageUpsertRequests[imageIndex] != null)
+                {
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+                }
 
                 imageUpsertRequests[imageIndex] = imageUpsertRequest;
             }
@@ -975,10 +991,13 @@ public static class PromotionGroupsPageComponentEndpoints
                     || imageKeepRequest.ImageIndex < 0
                     || imageKeepRequest.ImageIndex > totalImagesCount)
                 {
-                    return Results.BadRequest();
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
                 }
 
-                if (imageKeepRequest.Id == null) return Results.BadRequest();
+                if (imageKeepRequest.Id == null) 
+                {
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+                }
 
                 int idToKeep = imageKeepRequest.Id.Value;
 
@@ -998,7 +1017,10 @@ public static class PromotionGroupsPageComponentEndpoints
 
                 int imageIndex = imageKeepRequest.ImageIndex.Value;
 
-                if (imageUpsertRequests[imageIndex] != null) return Results.BadRequest();
+                if (imageUpsertRequests[imageIndex] != null)
+                {
+                    return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+                }
 
                 imageUpsertRequests[imageIndex] = imageUpsertRequest;
             }
@@ -1015,7 +1037,12 @@ public static class PromotionGroupsPageComponentEndpoints
             {
                 return transformHtmlContentResult.Match(
                     x => throw new UnreachableException(),
-                    invalidImageRequestResult => Results.BadRequest());
+                    invalidImageRequestResult =>
+                    {
+                        return Results.Problem(
+                            statusCode: StatusCodes.Status400BadRequest,
+                            detail: _invalidImageHtmlRepresentationsErrorDetail);
+                    });
             }
 
             htmlContent = transformHtmlContentResult.AsT0;
@@ -1054,11 +1081,11 @@ public static class PromotionGroupsPageComponentEndpoints
 
         return result.Match(
             createResult => Results.Ok(),
-            notFound => Results.BadRequest(),
-            validationResult => Results.BadRequest(),
-            imageFileAlreadyExistsResult => Results.BadRequest(),
-            fileDoesntExistResult => Results.BadRequest(),
-            unexpectedFailureResult => Results.StatusCode(500));
+            notFound => Results.Problem(statusCode: StatusCodes.Status404NotFound),
+            validationResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            imageFileAlreadyExistsResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            fileDoesntExistResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            unexpectedFailureResult => Results.Problem(statusCode: StatusCodes.Status500InternalServerError));
     }
 
     private static async Task<IResult> InsertNewPromotionGroupAsync(
@@ -1073,7 +1100,7 @@ public static class PromotionGroupsPageComponentEndpoints
         {
             if (imageFile.Length > _maxPromotionGroupLogoImageSize)
             {
-                return Results.BadRequest();
+                return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
             }
 
             Stream imageStream = imageFile.OpenReadStream();
@@ -1106,22 +1133,25 @@ public static class PromotionGroupsPageComponentEndpoints
 
         return createResult.Match(
             id => Results.Ok(id),
-            validationResult => Results.BadRequest(),
-            unexpectedFailureResult => Results.StatusCode(500));
+            validationResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            unexpectedFailureResult => Results.Problem(statusCode: StatusCodes.Status500InternalServerError));
     }
 
     private static async Task<IResult> UpdatePromotionGroupAsync(
         [FromForm] PromotionGroupUpdateRequest updateRequest,
         [FromServices] IPromotionGroupService promotionGroupService)
     {
-        if (updateRequest.Id == null) return Results.BadRequest();
+        if (updateRequest.Id == null)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+        }
 
         int id = updateRequest.Id.Value;
 
         if (updateRequest.PreserveOldImage == true
             && updateRequest.NewLogoImage != null)
         {
-            return Results.BadRequest();
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
         }
 
         PromotionGroupLogo? promotionGroupLogo = null;
@@ -1132,7 +1162,7 @@ public static class PromotionGroupsPageComponentEndpoints
         {
             if (imageFile.Length > _maxPromotionGroupLogoImageSize)
             {
-                return Results.BadRequest();
+                return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
             }
 
             Stream imageStream = imageFile.OpenReadStream();
@@ -1151,7 +1181,10 @@ public static class PromotionGroupsPageComponentEndpoints
         {
             PromotionGroup? existingPromotionGroup = await promotionGroupService.GetByIdAsync(id);
 
-            if (existingPromotionGroup == null) return Results.NotFound();
+            if (existingPromotionGroup == null)
+            {
+                return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+            }
 
             promotionGroupLogo = new()
             {
@@ -1178,9 +1211,9 @@ public static class PromotionGroupsPageComponentEndpoints
 
         return updateResult.Match(
             success => Results.Ok(),
-            notFound => Results.NotFound(),
-            validationResult => Results.BadRequest(),
-            unexpectedFailureResult => Results.InternalServerError());
+            notFound => Results.Problem(statusCode: StatusCodes.Status404NotFound),
+            validationResult => Results.Problem(statusCode: StatusCodes.Status400BadRequest),
+            unexpectedFailureResult => Results.Problem(statusCode: StatusCodes.Status500InternalServerError));
     }
 
 
@@ -1189,35 +1222,6 @@ public static class PromotionGroupsPageComponentEndpoints
         Func<int, string> getHtmlRepresentationFromImageRequestIndex)
     {
         return ReplaceClientImageRepresentationToRequestRepresentation(htmlContent, getHtmlRepresentationFromImageRequestIndex);
-
-        // HtmlDocument htmlContentParsed = new();
-
-        // htmlContentParsed.LoadHtml(htmlContent);
-
-        // foreach (HtmlNode htmlNode in htmlContentParsed.DocumentNode.DescendantsAndSelf())
-        // {
-        //     if (htmlNode.NodeType == HtmlNodeType.Text)
-        //     {
-        //         OneOf<string, InvalidImageRequestResult> replaceImageDataResult
-        //             = ReplaceClientImageRepresentationToRequestRepresentation(htmlNode.InnerText, getHtmlRepresentationFromImageRequestIndex);
-
-        //         if (replaceImageDataResult.IsT1) return replaceImageDataResult.AsT1;
-
-        //         htmlNode.InnerHtml = replaceImageDataResult.AsT0;
-        //     }
-
-        //     foreach (HtmlAttribute htmlAttributeInNode in htmlNode.Attributes)
-        //     {
-        //         OneOf<string, InvalidImageRequestResult> replaceImageDataResult
-        //             = ReplaceClientImageRepresentationToRequestRepresentation(htmlAttributeInNode.Value, getHtmlRepresentationFromImageRequestIndex);
-
-        //         if (replaceImageDataResult.IsT1) return replaceImageDataResult.AsT1;
-
-        //         htmlAttributeInNode.Value = replaceImageDataResult.AsT0;
-        //     }
-        // }
-
-        //return htmlContentParsed.DocumentNode.WriteContentTo();
     }
 
     private static OneOf<string, InvalidImageRequestResult> ReplaceClientImageRepresentationToRequestRepresentation(

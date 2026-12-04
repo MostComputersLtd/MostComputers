@@ -4,6 +4,7 @@ using Microsoft.OpenApi;
 using MOSTComputers.Models.FileManagement.Models;
 using MOSTComputers.Services.ProductImageFileManagement.Services.Contracts;
 using OneOf;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.Utils.Files.ContentTypeUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Images;
@@ -65,8 +66,10 @@ public static class ProductImageFileDataEndpoints
         return endpointGroup;
     }
 
-    [ProducesResponseType(400, Description = "The file name is null or empty.")]
-    [ProducesResponseType(404, Description = "The specified product image file does not exist.")]
+    [ProducesResponseType<ProblemDetails>(400, DefaultProblemDetailsContentType,
+        Description = "The file name is null or empty.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified product image file does not exist.")]
     private static IResult GetProductImageFile(
         [FromRoute(Name = "fullFileName")]
         [Description("The full file name of the product image.")]
@@ -75,7 +78,9 @@ public static class ProductImageFileDataEndpoints
     {
         if (string.IsNullOrWhiteSpace(fullFileName))
         {
-            return Results.BadRequest("The file name cannot be null or empty.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "The file name cannot be null or empty.");
         }
 
         fullFileName = Path.GetFileName(fullFileName);
@@ -95,6 +100,6 @@ public static class ProductImageFileDataEndpoints
             {
                 return Results.File(fileStream, contentType!);
             },
-            fileDoesntExistResult => Results.NotFound(fileDoesntExistResult.FileName));
+            fileDoesntExistResult => Results.Problem(statusCode: StatusCodes.Status404NotFound));
     }
 }

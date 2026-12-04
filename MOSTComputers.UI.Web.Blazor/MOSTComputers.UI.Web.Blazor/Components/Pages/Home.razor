@@ -197,12 +197,14 @@
 
 <Popup
     PopupId="searchHelpPopup"
-    PopupMarginOptions='new() { Left = "30vw", Right = "30vw", Top = "20vh", Bottom = "50vh" }'>
+    PopupMarginOptions='new() { Left = "24vw", Right = "24vw", Top = "20vh", Bottom = "50vh" }'>
     <ChildContent>
         <div class="search-help-popup-content">
-            <p>65781, 71071, 68359 - search products by Ids</p>
-            <p><span class="no-wrap-text">i7 8GB</span> - products with i7 CPU and 8GB RAM</p>
-            <p>[ACER MSI] i7-12 - ACER and MSI products with <span class="no-wrap-text">i7-12</span> CPU</p>
+            <p>65781, 71071, 68359 <span class="help-text-separator">-</span> search products by Ids</p>
+            <p><span class="no-wrap-text">i7 8GB</span> <span class="help-text-separator">-</span> products with i7 CPU and 8GB RAM</p>
+            <p>[ACER MSI] i7-12 <span class="help-text-separator">-</span> ACER OR MSI products with <span class="no-wrap-text">i7-12</span> CPU</p>
+            <p>[Core5 Core7] Asus <span class="help-text-separator">-</span> Asus products with <span class="no-wrap-text">Intel Core 5 CPU</span> OR <span class="no-wrap-text">Intel Core 7 CPU</span></p>
+            <p>[144hz 180Hz] MSI 27 <span class="help-text-separator">-</span> 27 inch MSI Monitor with <span class="no-wrap-text">144hz refresh rate</span> OR <span class="no-wrap-text">180hz refresh rate</span></p>
         </div>
     </ChildContent>
 </Popup>
@@ -219,10 +221,17 @@
         public DisplayPrice? SecondaryDisplayPrice { get; set; }
 
         public List<string>? ImageUrls { get; set; }
+        public List<ImageData>? Images { get; set; }
         public List<Promotion>? Promotions { get; set; }
 
         public int? ManufacturerPromotionGroupId { get; set; }
         public bool IsExternalOrderSummaryItem { get; set; } = false;
+    }
+
+    public class ImageData
+    {
+        public required string ImageUrl { get; set; }
+        public int? PromotionId { get; set; }
     }
 
     public struct DisplayPrice
@@ -271,7 +280,7 @@
         public required List<SearchStringPartOriginData> SearchStringOriginDataList { get; set; }
     }
 
-	private const string _groupPromotionsDisplayScriptUrl = "/js/Promotions/GroupPromotionsDisplay.js";
+	private const string _groupPromotionsDisplayScriptUrl = "js/Promotions/GroupPromotionsDisplay.js";
     private const string _pageScriptUrl = "js/Pages/Home.js";
 
 	public string? UserInputString { get; set; } = string.Empty;

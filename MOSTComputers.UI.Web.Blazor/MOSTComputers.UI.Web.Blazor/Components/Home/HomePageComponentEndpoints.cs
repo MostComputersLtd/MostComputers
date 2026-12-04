@@ -1,4 +1,8 @@
-﻿using Microsoft.AspNetCore.Components.Endpoints;
+﻿using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Validation;
+using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
@@ -22,6 +26,7 @@ using MOSTComputers.Services.SearchStringOrigin.Models;
 using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
 using MOSTComputers.UI.Web.Blazor.Components.Primitives;
 using MOSTComputers.UI.Web.Blazor.Endpoints;
+using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
 using MOSTComputers.UI.Web.Blazor.Utils;
 using OneOf;
@@ -62,6 +67,27 @@ public static class HomePageComponentEndpoints
         public string? displayName { get; set; }
     }
 
+    private sealed class HomeOfferPdfRequest
+    {
+        public string? OfferNumber { get; init; }
+        public string? AdditionalInfo { get; init; }
+        public List<HomeOfferPdfRequestItem> Items { get; init; } = [];
+    }
+
+    private sealed class HomeOfferExcelRequest
+    {
+        public string? OfferNumber { get; init; }
+        public string? AdditionalInfo { get; init; }
+        public List<HomeOfferPdfRequestItem> Items { get; init; } = [];
+    }
+
+    private sealed class HomeOfferPdfRequestItem
+    {
+        public required int Id { get; init; }
+        public required int Quantity { get; init; }
+        public required decimal PricePerItemEur { get; init; }
+    }
+
     internal const string EndpointGroupRoute = EndpointRoutingCommonElements.ApiEndpointPathPrefix + "components/" + "home";
 
     private const int _maxProductsSearchCount = 2000;
@@ -86,6 +112,7 @@ public static class HomePageComponentEndpoints
         ConfigureHomeOfferPageEndpoint(razorEndpointBuilder);
 
         endpointGroup.MapPost("/offer/pdf", GetPdfFromHomeOfferPageDataAsync);
+        endpointGroup.MapPost("/offer/excel", GetExcelFromHomeOfferPageDataAsync);
 
         return endpointGroup;
     }
@@ -97,12 +124,12 @@ public static class HomePageComponentEndpoints
         [FromServices] IProductSearchService productSearchService,
         [FromServices] IProductImageFileService productImageFileService,
         [FromServices] IPromotionService promotionService,
+        [FromServices] IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        [FromServices] IGroupPromotionService groupPromotionService,
+        [FromServices] IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
         [FromServices] IManufacturerToPromotionGroupRelationService manufacturerToPromotionGroupRelationService,
         [FromServices] ICurrencyConversionService currencyConversionService)
     {
-        httpContext.Response.ContentType = "application/html";
-        httpContext.Response.Headers.TryAdd("Content-Disposition", "inline; filename=data.xml");
-
         List<ProductDisplayData> productDisplayDatas = await SearchProductsAsync(
             productService, productSearchService, productSearchData);
 
@@ -115,13 +142,17 @@ public static class HomePageComponentEndpoints
             secondaryCurrency = Currency.BGN;
         }
 
-        await AddCurrenciesToProductDataAsync(currencyConversionService, productDisplayDatas, currency, secondaryCurrency);
-
-        await AddActivePromotionsToProductDataAsync(promotionService, productDisplayDatas);
-
-        await AddImageUrlsToProductDataAsync(productImageFileService, productDisplayDatas);
-
-        await AddManufacturerGroupPromotionIdToProductDataAsync(manufacturerToPromotionGroupRelationService, productDisplayDatas);
+        await GetProductDisplayDataRelatedDataAsync(
+            productImageFileService,
+            promotionService,
+            groupPromotionProductBindingsService,
+            groupPromotionService,
+            groupPromotionImageFileDataService,
+            manufacturerToPromotionGroupRelationService,
+            currencyConversionService,
+            productDisplayDatas,
+            currency,
+            secondaryCurrency);
 
         return new RazorComponentResult<ProductDatasTable>(new
         {
@@ -216,6 +247,9 @@ public static class HomePageComponentEndpoints
         [FromServices] IProductService productService,
         [FromServices] IProductImageFileService productImageFileService,
         [FromServices] IPromotionService promotionService,
+        [FromServices] IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        [FromServices] IGroupPromotionService groupPromotionService,
+        [FromServices] IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
         [FromServices] IManufacturerToPromotionGroupRelationService manufacturerToPromotionGroupRelationService,
         [FromServices] ICurrencyConversionService currencyConversionService)
     {
@@ -267,13 +301,17 @@ public static class HomePageComponentEndpoints
             secondaryCurrency = Currency.BGN;
         }
 
-        await AddCurrenciesToProductDataAsync(currencyConversionService, productDisplayDatas, currency, secondaryCurrency);
-
-        await AddActivePromotionsToProductDataAsync(promotionService, productDisplayDatas);
-
-        await AddImageUrlsToProductDataAsync(productImageFileService, productDisplayDatas);
-
-        await AddManufacturerGroupPromotionIdToProductDataAsync(manufacturerToPromotionGroupRelationService, productDisplayDatas);
+        await GetProductDisplayDataRelatedDataAsync(
+            productImageFileService,
+            promotionService,
+            groupPromotionProductBindingsService,
+            groupPromotionService,
+            groupPromotionImageFileDataService,
+            manufacturerToPromotionGroupRelationService,
+            currencyConversionService,
+            productDisplayDatas,
+            currency,
+            secondaryCurrency);
 
         if (request.ShowEntireTable)
         {
@@ -291,6 +329,32 @@ public static class HomePageComponentEndpoints
             UnavailableProducts = unavailableProducts,
             ShowImages = false
         });
+    }
+
+    private static async Task GetProductDisplayDataRelatedDataAsync(
+        IProductImageFileService productImageFileService,
+        IPromotionService promotionService,
+        IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        IGroupPromotionService groupPromotionService,
+        IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
+        IManufacturerToPromotionGroupRelationService manufacturerToPromotionGroupRelationService,
+        ICurrencyConversionService currencyConversionService,
+        List<ProductDisplayData> productDisplayDatas,
+        Currency currency,
+        Currency? secondaryCurrency)
+    {
+        await AddCurrenciesToProductDataAsync(currencyConversionService, productDisplayDatas, currency, secondaryCurrency);
+
+        await AddActivePromotionsToProductDataAsync(promotionService, productDisplayDatas);
+
+        await AddImageUrlsToProductDataAsync(
+            productImageFileService,
+            groupPromotionProductBindingsService,
+            groupPromotionService,
+            groupPromotionImageFileDataService,
+            productDisplayDatas);
+
+        await AddManufacturerGroupPromotionIdToProductDataAsync(manufacturerToPromotionGroupRelationService, productDisplayDatas);
     }
 
     private static async Task AddCurrenciesToProductDataAsync(
@@ -410,17 +474,69 @@ public static class HomePageComponentEndpoints
 
     private static async Task AddImageUrlsToProductDataAsync(
         IProductImageFileService productImageFileService,
+        IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        IGroupPromotionService groupPromotionService,
+        IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
         List<ProductDisplayData> productDisplayDatas)
     {
         IEnumerable<int> productIds = productDisplayDatas.Select(x => x.Product.Id);
 
         List<IGrouping<int, ProductImageFileData>> imageFiles = await productImageFileService.GetAllInProductsAsync(productIds);
 
+        Dictionary<int, List<int>> groupPromotionIds = await groupPromotionProductBindingsService.GetAllPromotionIdsBoundToProductsAsync(productIds);
+
+        List<int> groupPromotionContentIds = [];
+
+        foreach (KeyValuePair<int, List<int>> groupPromotionIdKvp in groupPromotionIds)
+        {
+            groupPromotionContentIds.AddRange(groupPromotionIdKvp.Value);
+        }
+
+        List<GroupPromotionContent> groupPromotionContents = await groupPromotionService.GetByIdsAsync(groupPromotionContentIds);
+
+        List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
+            = await groupPromotionImageFileDataService.GetAllInPromotionsAsync(groupPromotionContentIds);
+
+        foreach (KeyValuePair<int, List<int>> groupPromotionIdKvp in groupPromotionIds)
+        {
+            ProductDisplayData productData = productDisplayDatas.First(x => x.Product.Id == groupPromotionIdKvp.Key);
+
+            foreach (int contentId in groupPromotionIdKvp.Value)
+            {
+                GroupPromotionContent content = groupPromotionContents.First(x => x.Id == contentId);
+
+                IGrouping<int, GroupPromotionImageFileData>? contentImageFiles
+                    = promotionImageFiles.FirstOrDefault(x => x.Key == contentId);
+
+                GroupPromotionImageFileData? firstImageFile = contentImageFiles?.FirstOrDefault();
+
+                if (firstImageFile != null)
+                {
+                    productData.ImageUrls ??= new();
+                    productData.Images ??= new();
+
+                    string imageFileUrl = UrlUtils.JoinUrlPath(GroupPromotionImageFileEndpoints.EndpointGroupRoute, firstImageFile.Id.ToString());
+
+                    string imageUrl = '/' + imageFileUrl;
+
+                    ImageData imageData = new()
+                    {
+                        ImageUrl = imageUrl,
+                        PromotionId = content.Id,
+                    };
+
+                    productData.ImageUrls.Add(imageUrl);
+                    productData.Images.Add(imageData);
+                }
+            }
+        }
+
         foreach (IGrouping<int, ProductImageFileData> imageFilesForProduct in imageFiles)
         {
             ProductDisplayData productData = productDisplayDatas.First(x => x.Product.Id == imageFilesForProduct.Key);
 
             productData.ImageUrls ??= new();
+            productData.Images ??= new();
 
             foreach (ProductImageFileData imageFile in imageFilesForProduct)
             {
@@ -428,7 +544,15 @@ public static class HomePageComponentEndpoints
 
                 string imageFileUrl = UrlUtils.JoinUrlPath(ProductImageFileDataEndpoints.EndpointGroupRoute, imageFile.FileName);
 
-                productData.ImageUrls.Add('/' + imageFileUrl);
+                string imageUrl = '/' + imageFileUrl;
+
+                ImageData imageData = new()
+                {
+                    ImageUrl = imageUrl,
+                };
+
+                productData.ImageUrls.Add(imageUrl);
+                productData.Images.Add(imageData);
             }
         }
     }
@@ -437,23 +561,21 @@ public static class HomePageComponentEndpoints
         IManufacturerToPromotionGroupRelationService manufacturerToPromotionGroupRelationService,
         List<ProductDisplayData> productDisplayDatas)
     {
-        IEnumerable<int> manufacturerIds = productDisplayDatas
-            .Where(x => x.Product.ManufacturerId is not null)
-            .Select(x => (int)x.Product.ManufacturerId!);
+        List<ManufacturerToPromotionGroupRelation> relations =
+            await manufacturerToPromotionGroupRelationService.GetAllAsync();
 
-        List<ManufacturerToPromotionGroupRelation> relations = await manufacturerToPromotionGroupRelationService.GetAllAsync();
-
-        IEnumerable<ManufacturerToPromotionGroupRelation> matchingRelations = relations
-            .Where(x => manufacturerIds.Contains(x.ManufacturerId));
+        Dictionary<int, int> manufacturerPromotionGroupIds = relations
+            .ToDictionary(x => x.ManufacturerId, x => x.PromotionGroupId);
 
         foreach (ProductDisplayData productDisplayData in productDisplayDatas)
         {
-            ManufacturerToPromotionGroupRelation? matchingRelation = matchingRelations.FirstOrDefault(
-                x => x.ManufacturerId == productDisplayData.Product.ManufacturerId);
+            if (productDisplayData.Product.ManufacturerId is null) continue;
 
-            if (matchingRelation is null) continue;
+            int manufacturerId = productDisplayData.Product.ManufacturerId.Value;
 
-            productDisplayData.ManufacturerPromotionGroupId = matchingRelation.PromotionGroupId;
+            if (!manufacturerPromotionGroupIds.TryGetValue(manufacturerId, out int promotionGroupId)) continue;
+
+            productDisplayData.ManufacturerPromotionGroupId = promotionGroupId;
         }
     }
 
@@ -515,7 +637,7 @@ public static class HomePageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         return new RazorComponentResult<ProductXmlDataPopup>(new
@@ -547,7 +669,7 @@ public static class HomePageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         } 
 
         List<Product.ProductData.ProductPropertyDisplayData> propertiesInData
@@ -596,16 +718,21 @@ public static class HomePageComponentEndpoints
                     promotionImageFile =>
                     {
                         string imageUrl = CombinePathsWithSeparator(
-                        '/', GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString());
+                            '/', GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString());
 
                         return QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
                     });
 
                 if (string.IsNullOrEmpty(modifiedPromotionHtmlContent)) continue;
 
+                string promotionHtmlUrl = '/' + CombinePathsWithSeparator(
+                    '/', GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
+
                 Product.ProductData.ProductRelatedGroupPromotionDisplayData productPromotionDisplayData = new()
                 {
+                    PromotionId = groupPromotionContent.Id,
                     HtmlContent = modifiedPromotionHtmlContent,
+                    HtmlContentUrl = promotionHtmlUrl,
                 };
 
                 productRelatedGroupPromotions.Add(productPromotionDisplayData);
@@ -613,7 +740,7 @@ public static class HomePageComponentEndpoints
         }
 
         List<MOSTComputers.Models.Product.Models.Promotions.Promotion> promotions
-            = await promotionService.GetAllForProductAsync(product.Id);
+            = await promotionService.GetAllActiveForProductAsync(product.Id);
 
         List<MOSTComputers.Models.Product.Models.Promotions.Promotion> productPromotions = promotions.Where(x =>
         {
@@ -730,7 +857,7 @@ public static class HomePageComponentEndpoints
                 };
             }
 
-            if (getPriceInEurResult.IsT0)
+            if (getPriceInBgnResult.IsT0)
             {
                 decimal priceInBgn = currencyVATService.AddVATToPriceUsingDefaultRate(getPriceInBgnResult.AsT0, 1);
 
@@ -761,7 +888,7 @@ public static class HomePageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<GroupPromotionContent> promotions = await groupPromotionService.GetAllActiveInGroupAsync(promotionGroupId);
@@ -794,7 +921,7 @@ public static class HomePageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<SearchStringPartOriginData>? searchStringParts
@@ -866,23 +993,10 @@ public static class HomePageComponentEndpoints
         });
 
         return builder;
-    }
-
-    private sealed class HomeOfferPdfRequest
-    {
-        public int? OfferNumber { get; init; }
-        public string? AdditionalInfo { get; init; }
-        public List<HomeOfferPdfRequestItem> Items { get; init; } = [];
-    }
-
-    private sealed class HomeOfferPdfRequestItem
-    {
-        public required int Id { get; init; }
-        public required int Quantity { get; init; }
-        public required decimal PricePerItemEur { get; init; }
-    }
+    } 
 
     private static async Task<IResult> GetPdfFromHomeOfferPageDataAsync(
+        HttpContext httpContext,
         [FromBody] HomeOfferPdfRequest request,
         [FromServices] IProductService productService,
         [FromServices] ICurrencyVATPercentageProvider currencyVATPercentageProvider,
@@ -902,6 +1016,10 @@ public static class HomePageComponentEndpoints
 
         decimal varPercentageFraction = currencyVATPercentageProvider.GetDefaultVATPercentage();
 
+        HttpRequest httpRequest = httpContext.Request;
+
+        string baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}";
+
         foreach (MOSTComputers.Models.Product.Models.Product product in products)
         {
             HomeOfferPdfRequestItem requestItem = request.Items.First(x => x.Id == product.Id);
@@ -910,10 +1028,13 @@ public static class HomePageComponentEndpoints
             decimal vatPrice = currencyVATService.CalculateVAT(requestItem.PricePerItemEur, requestItem.Quantity, varPercentageFraction);
             decimal totalPrice = netPrice + vatPrice;
 
+            string productUrl = UrlUtils.JoinUrlPath("https://portal.mostbg.com", "product/productData", product.Id.ToString());
+
             HomeOfferItemData homeOfferItemData = new()
             {
                 ProductId = product.Id,
                 ProductName = product.Name,
+                ProductSpecUrl = productUrl,
                 Quantity = requestItem.Quantity,
                 PricePerUnit = requestItem.PricePerItemEur,
                 LineNetPrice = netPrice,
@@ -926,7 +1047,7 @@ public static class HomePageComponentEndpoints
 
         HomeOfferData homeOfferData = new()
         {
-            OfferNumber = request.OfferNumber ?? 1,
+            OfferNumber = request.OfferNumber ?? "1",
             AdditionalInfo = request.AdditionalInfo,
             Date = DateTime.Now,
             Items = homeOfferItems,
@@ -935,6 +1056,291 @@ public static class HomePageComponentEndpoints
         Stream fileStream = await pdfHomeOfferFileGeneratorService.CreateHomeOfferPdfAndGetStreamAsync(homeOfferData);
 
         return Results.File(fileStream, "application/pdf");
+    }
+
+    private sealed class HomeOfferExcelData
+    {
+        public required string OfferNumber { get; set; }
+        public string? AdditionalInfo { get; init; }
+        public DateTime? Date { get; set; }
+        public List<HomeOfferExcelItemData> Items { get; set; } = new();
+        public required decimal TotalNetPrice { get; set; }
+        public required decimal TotalVatPrice { get; set; }
+        public required decimal TotalPrice { get; set; }
+    }
+
+    private sealed class HomeOfferExcelItemData
+    {
+        public required int ProductId { get; set; }
+        public string? ProductName { get; set; }
+        public required string ProductSpecUrl { get; set; }
+        public int Quantity { get; set; }
+        public decimal PricePerUnit { get; set; }
+        public required decimal LineNetPrice { get; set; }
+    }
+
+    private static async Task<IResult> GetExcelFromHomeOfferPageDataAsync(
+        HttpContext httpContext,
+        [FromBody] HomeOfferExcelRequest request,
+        [FromServices] IProductService productService,
+        [FromServices] ICurrencyVATPercentageProvider currencyVATPercentageProvider,
+        [FromServices] ICurrencyVATService currencyVATService)
+    {
+        List<int> productIds = [];
+
+        foreach (HomeOfferPdfRequestItem item in request.Items)
+        {
+            productIds.Add(item.Id);
+        }
+
+        List<MOSTComputers.Models.Product.Models.Product> products = await productService.GetByIdsAsync(productIds); 
+
+        List<HomeOfferExcelItemData> homeOfferItems = [];
+
+        decimal varPercentageFraction = currencyVATPercentageProvider.GetDefaultVATPercentage();
+
+        HttpRequest httpRequest = httpContext.Request;
+
+        string baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}";
+
+        decimal totalNetPrice = 0M;
+        decimal totalVatPrice = 0M;
+
+        foreach (MOSTComputers.Models.Product.Models.Product product in products)
+        {
+            HomeOfferPdfRequestItem requestItem = request.Items.First(x => x.Id == product.Id);
+
+            decimal netPrice = requestItem.PricePerItemEur * requestItem.Quantity;
+            decimal vatPrice = currencyVATService.CalculateVAT(requestItem.PricePerItemEur, requestItem.Quantity, varPercentageFraction);
+            decimal totalPrice = netPrice + vatPrice;
+
+            totalNetPrice += netPrice;
+            totalVatPrice += vatPrice;
+
+            string productUrl = UrlUtils.JoinUrlPath("https://portal.mostbg.com", "product/productData", product.Id.ToString());
+
+            HomeOfferExcelItemData homeOfferItemData = new()
+            {
+                ProductId = product.Id,
+                ProductName = product.Name,
+                ProductSpecUrl = productUrl,
+                Quantity = requestItem.Quantity,
+                PricePerUnit = requestItem.PricePerItemEur,
+                LineNetPrice = netPrice,
+            };
+
+            homeOfferItems.Add(homeOfferItemData);
+        }
+
+        HomeOfferExcelData homeOfferData = new()
+        {
+            OfferNumber = request.OfferNumber ?? "1",
+            AdditionalInfo = request.AdditionalInfo,
+            Date = DateTime.Now,
+            Items = homeOfferItems,
+            TotalNetPrice = totalNetPrice,
+            TotalVatPrice = totalVatPrice,
+            TotalPrice = totalNetPrice + totalVatPrice,
+        };
+
+        MemoryStream memoryStream = new();
+
+        ExportHomeOfferToExcel(memoryStream, homeOfferData);
+
+        memoryStream.Position = 0;
+
+        return Results.File(
+            memoryStream,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
+
+    private static void ExportHomeOfferToExcel(
+        Stream stream,
+        HomeOfferExcelData data)
+    {
+        using SpreadsheetDocument spreadsheetDocument = SpreadsheetDocument.Create(
+            stream,
+            SpreadsheetDocumentType.Workbook,
+            true);
+
+        WorkbookPart workbookPart = spreadsheetDocument.AddWorkbookPart();
+        workbookPart.Workbook = new();
+
+        WorksheetPart worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+
+        SheetData sheetData = new();
+
+        Row headerRow = new();
+
+        headerRow.Append(
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("CSTID"))
+            },
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Name"))
+            },
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Product URL"))
+            },
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Quantity"))
+            },
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Price Per Unit"))
+            },
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Sum"))
+            });
+
+        sheetData.Append(headerRow);
+
+        foreach (HomeOfferExcelItemData item in data.Items)
+        {
+            Row dataRow = new();
+
+            dataRow.Append(
+                new Cell
+                {
+                    DataType = CellValues.Number,
+                    CellValue = new CellValue(item.ProductId)
+                },
+                new Cell
+                {
+                    DataType = CellValues.InlineString,
+                    InlineString = new InlineString(new Text(item.ProductName ?? string.Empty))
+                },
+                new Cell
+                {
+                    DataType = CellValues.InlineString,
+                    InlineString = new InlineString(new Text(item.ProductSpecUrl))
+                },
+                new Cell
+                {
+                    DataType = CellValues.Number,
+                    CellValue = new CellValue(item.Quantity)
+                },
+                new Cell
+                {
+                    DataType = CellValues.Number,
+                    CellValue = new CellValue(item.PricePerUnit.ToString("F2"))
+                },
+                new Cell
+                {
+                    DataType = CellValues.Number,
+                    CellValue = new CellValue(item.LineNetPrice.ToString("F2"))
+                });
+
+            sheetData.Append(dataRow);
+        }
+
+        sheetData.Append(new Row());
+
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"E{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Net Price:"))
+            },
+            new Cell
+            {
+                CellReference = $"F{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.Number,
+                CellValue = new CellValue(data.TotalNetPrice.ToString("F2"))
+            }));
+
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"E{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("VAT:"))
+            },
+            new Cell
+            {
+                CellReference = $"F{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.Number,
+                CellValue = new CellValue(data.TotalVatPrice.ToString("F2"))
+            }));
+
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"E{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Total:"))
+            },
+            new Cell
+            {
+                CellReference = $"F{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.Number,
+                CellValue = new CellValue(data.TotalPrice.ToString("F2"))
+            }));
+
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"A{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Offer Number"))
+            },
+            new Cell
+            {
+                CellReference = $"B{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text(data.OfferNumber))
+            }));
+
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"A{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Additional Info"))
+            },
+            new Cell
+            {
+                CellReference = $"B{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text(data.AdditionalInfo ?? string.Empty))
+            }));
+
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"A{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Date"))
+            },
+            new Cell
+            {
+                CellReference = $"B{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text(data.Date?.ToString("yyyy-MM-dd") ?? string.Empty))
+            }));
+
+        worksheetPart.Worksheet = new Worksheet(sheetData);
+
+        Sheets sheets = workbookPart.Workbook.AppendChild(new Sheets());
+
+        sheets.Append(new Sheet
+        {
+            Id = workbookPart.GetIdOfPart(worksheetPart),
+            SheetId = 1,
+            Name = "Home Offer"
+        });
     }
 
     private static void SortProductsFromSecondCategoryUp(List<MOSTComputers.Models.Product.Models.Product> products)

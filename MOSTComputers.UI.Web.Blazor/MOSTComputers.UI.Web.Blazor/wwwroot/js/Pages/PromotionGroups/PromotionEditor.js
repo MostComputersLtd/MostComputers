@@ -1,4 +1,5 @@
 ﻿import * as fetchWithAuthRedirect from "../../Authentication/FetchWithAuthRedirect.js";
+import * as antiforgeryUtils from "../../Common/AntiforgeryUtils.js";
 import * as common from "./Common.js";
 import * as imageEditor from "./ImageEditor.js";
 import * as htmlEditor from "./HtmlEditor.js";
@@ -20,7 +21,7 @@ export async function openPromotionEditorForPromotion(id = null) {
         response = await fetch("api/components/promotionGroups/editor/new", {
             method: "GET",
             headers: {
-                'Accept': "application/html",
+                'Accept': "text/html, application/problem+json",
             }
         });
     }
@@ -29,7 +30,7 @@ export async function openPromotionEditorForPromotion(id = null) {
         response = await fetch(`api/components/promotionGroups/editor/${id}`, {
             method: "GET",
             headers: {
-                'Accept': "application/html",
+                'Accept': "text/html, application/problem+json",
             }
         });
     }
@@ -131,7 +132,8 @@ async function createPromotion() {
     const response = await fetch("api/components/promotionGroups/create", {
         method: "POST",
         headers: {
-            "RequestVerificationToken": document.getElementById(common.antiforgeryTokenInputId).value
+            "Accept": "text/plain, application/problem+json",
+            [antiforgeryUtils.antiforgeryHeaderName]: antiforgeryUtils.getAntiforgeryTokenValue()
         },
         body: createRequest
     });
@@ -259,7 +261,8 @@ async function updatePromotion() {
     const response = await fetch("api/components/promotionGroups/update", {
         method: "PUT",
         headers: {
-            "RequestVerificationToken": document.getElementById(common.antiforgeryTokenInputId).value
+            "Accept": "application/problem+json",
+            [antiforgeryUtils.antiforgeryHeaderName]: antiforgeryUtils.getAntiforgeryTokenValue()
         },
         body: updateRequest
     });

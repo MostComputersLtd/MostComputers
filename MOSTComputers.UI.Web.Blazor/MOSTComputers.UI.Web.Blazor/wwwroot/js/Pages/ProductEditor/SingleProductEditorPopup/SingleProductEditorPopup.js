@@ -316,7 +316,11 @@ async function onAddImageFromClipboardButtonClickAsync() {
         return;
     }
 
-    const success = await productImagesEditor.addFileToImagesAsync(blob);
+    const newImageExtension = blob.type.split("image/")[1];
+
+    const fileFromBlob = new File([blob], "unusedFileNameOfImageFile." + newImageExtension, { type: blob.type  });
+
+    const success = await productImagesEditor.addFileToImagesAsync(fileFromBlob);
 
     if (success === fetchWithAuthRedirect.AuthRedirected) return;
 
@@ -395,6 +399,8 @@ async function showProductDataPopupAsync() {
     await productData.initEventsAndCarousel(productDataDialogCarousel);
 
     dialog.showModal();
+
+    await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
 
 function onProductDataDialogClose(e) {

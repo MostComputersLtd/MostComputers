@@ -41,6 +41,7 @@ const itemShowProductDataPopupButtonName = "showProductDataPopupButton";
 const itemShowPromotionGroupImagesPopupButtonName = "showPromotionGroupImagesPopupButton";
 const itemShowProductSearchStringPartsPopupButtonName = "showProductSearchStringPartsPopupButton";
 const productImagesColumnPlaceholderName = "productImagesColumnPlaceholder";
+const itemOpenPromotionRelatedProductsPopupButtonName = "productListItemOpenPromotionRelatedProductsPopupButton";
 
 const searchInputTextWithoutOrderSummaryAttribute = "data-search-without-order-summary";
 
@@ -48,6 +49,7 @@ const productRowProductIdAttribute = "data-product-id";
 const productRowIsExternalOrderSummaryItemAttribute = "data-is-external-order-summary-item";
 const productRowShowPromotionGroupImagesPopupButtonPromotionGroupIdAttribute = "data-manufacturer-promotion-group-id";
 const productRowImageDataSourceAttribute = "data-src";
+const openPromotionRelatedProductsPopupButtonGroupPromotionIdAttribute = "data-related-group-promotion-id";
 
 const loadingClass = "loading";
 
@@ -170,9 +172,7 @@ async function searchProductsAndDisplaySearchButtonLoader() {
 
         if (showImages) {
 
-            const productRowElements = [...document.getElementsByName(productRowName)];
-
-            changeImagesDisplayForAll(productRowElements, showImages);
+            showImagesCheckbox.checked = false;
         }
     }
     finally {
@@ -190,7 +190,7 @@ async function searchProductsAndReplaceInTableAsync() {
         method: "POST",
         headers: {
             'Content-Type': 'application/json',
-            'Accept': 'application/html'
+            'Accept': 'text/html'
         },
         body: JSON.stringify(searchOptions)
     });
@@ -284,7 +284,9 @@ function changeImagesDisplayForAll(productRowElements, showImages) {
         const productImagesRow = productRowElement.nextElementSibling;
         const productImagesColumnPlaceholder = productImagesRow.querySelector(`[name='${productImagesColumnPlaceholderName}']`);
 
-        const images = productImagesRow.getElementsByTagName("img");
+        const images = productImagesRow.querySelectorAll("img");
+        const openPromotionRelatedProductsPopupButtons
+            = productImagesRow.querySelectorAll(`[name='${itemOpenPromotionRelatedProductsPopupButtonName}']`);
 
         const willShowImages = showImages && images.length > 0;
 
@@ -299,6 +301,11 @@ function changeImagesDisplayForAll(productRowElements, showImages) {
             for (const image of images) {
 
                 image.removeEventListener("dblclick", openImageUrlInNewWindow);
+            }
+
+            for (const openPromotionRelatedProductsPopupButton of openPromotionRelatedProductsPopupButtons) {
+
+                openPromotionRelatedProductsPopupButton.removeEventListener("click", openGroupPromotionRelatedProductsPopup);
             }
 
             continue;
@@ -318,6 +325,11 @@ function changeImagesDisplayForAll(productRowElements, showImages) {
             }
 
             image.addEventListener("dblclick", openImageUrlInNewWindow);
+
+            for (const openPromotionRelatedProductsPopupButton of openPromotionRelatedProductsPopupButtons) {
+
+                openPromotionRelatedProductsPopupButton.addEventListener("click", openGroupPromotionRelatedProductsPopup);
+            }
         }
 
         productImagesRow.style.display = "";
@@ -329,6 +341,34 @@ function openImageUrlInNewWindow(e) {
     const imageUrl = e.currentTarget.src;
 
     urlUtils.openDataUrlInNewWindow(imageUrl);
+}
+
+async function openGroupPromotionRelatedProductsPopup(e) {
+
+    const openGroupPromotionRelatedProductsPopupButton = e.currentTarget;
+
+    const openGroupPromotionRelatedProductsPopupButtonGroupPromotionId
+        = openGroupPromotionRelatedProductsPopupButton.getAttribute(openPromotionRelatedProductsPopupButtonGroupPromotionIdAttribute);
+
+    const uri = `/api/promotionGroup/json/relatedProducts/${openGroupPromotionRelatedProductsPopupButtonGroupPromotionId}`;
+
+    const response = await fetch(uri, {
+        method: "GET",
+        headers: {
+            'Accept': 'application/json'
+        }
+    });
+
+    if (!response.ok) {
+
+        return;
+    }
+
+    const relatedProductIds = await response.json();
+
+    const relatedProductIdsSearchResult = relatedProductIds.join(", ");
+
+    alert(relatedProductIdsSearchResult);
 }
 
 async function toggleOrderSummary() {
@@ -343,7 +383,7 @@ async function toggleOrderSummary() {
 
     const showImagesCheckbox = document.getElementById(resultsShowImagesCheckboxId);
 
-    const showImages = showImagesCheckbox.checked === true;
+    showImagesCheckbox.checked = false;
 
     const productsDataContainer = document.getElementById(productsDataContainerId);
 
@@ -434,9 +474,7 @@ async function toggleOrderSummary() {
             }
         }
 
-        if (showImages) {
-            changeImagesDisplayForAll(productRowElementsToChangeImages, true);
-        }
+        changeImagesDisplayForAll(productRowElementsToChangeImages, false);
 
         return;
     }
@@ -522,14 +560,9 @@ async function toggleOrderSummary() {
         }
 
         changeImagesDisplayForAll(productRowElements, false);
-
-        if (showImages) {
-            changeImagesDisplayForAll(newProductRows, true);
-        }
+        changeImagesDisplayForAll(newProductRows, false);
     }
     else {
-        const notShownProducts = [];
-
         for (const productRowElement of productRowElements) {
 
             const quantityInput = productRowElement.querySelector(`[name='${itemQuantityInputName}']`);
@@ -540,8 +573,6 @@ async function toggleOrderSummary() {
 
                 productRowElement.style.display = "none";
 
-                notShownProducts.push(productRowElement);
-
                 continue;
             }
 
@@ -550,7 +581,7 @@ async function toggleOrderSummary() {
             orderSummaryProductIds.push(productId);
         }
 
-        changeImagesDisplayForAll(notShownProducts, false);
+        changeImagesDisplayForAll(productRowElements, false);
     }
 
     searchInput.setAttribute(searchInputTextWithoutOrderSummaryAttribute, searchInput.value);
@@ -685,6 +716,8 @@ async function showProductXmlPopupAsync(e) {
     
     const data = await getProductXmlPopupDataAsync(productId);
 
+    if (!data) return;
+
     const productXmlPopupContainer = document.getElementById(productXmlPopupContainerId);
 
     productXmlPopupContainer.innerHTML = data;
@@ -704,6 +737,8 @@ async function showProductDataPopupAsync(e) {
 
     const data = await getProductDataPopupDataAsync(productId);
 
+    if (!data) return;
+
     const productDataPopupContainer = document.getElementById(productDataPopupContainerId);
 
     productDataPopupContainer.innerHTML = data;
@@ -718,6 +753,8 @@ async function showProductDataPopupAsync(e) {
     await productData.initEventsAndCarousel(productDataDialogCarousel);
 
     productDataDialog.showModal();
+
+    await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
 
 function onProductDataDialogClose(e) {
@@ -745,6 +782,8 @@ async function showPromotionGroupImagesPopupAsync(e) {
 
     const data = await getPromotionGroupImagesPopupDataAsync(promotionGroupId, productId);
 
+    if (!data) return;
+
     const promotionGroupImagesPopupContainer = document.getElementById(promotionGroupImagesPopupContainerId);
 
     promotionGroupImagesPopupContainer.innerHTML = data;
@@ -764,6 +803,8 @@ async function showProductSearchStringPartsPopupAsync(e) {
     const productId = item.getAttribute(productRowProductIdAttribute);
 
     const data = await getProductSearchStringPartsPopupDataAsync(productId);
+
+    if (!data) return;
 
     const productSearchStringPartsPopupContainer = document.getElementById(productSearchStringPartsPopupContainerId);
 
@@ -826,10 +867,6 @@ async function getProductSearchStringPartsPopupDataAsync(productId) {
     if (!response.ok) return null;
 
     return await response.text();
-}
-
-function getNumberOrNull(numberValue) {
-    return typeof numberValue === "number" ? numberValue : null;
 }
 
 function getNumberOrNullFromString(stringValue) {

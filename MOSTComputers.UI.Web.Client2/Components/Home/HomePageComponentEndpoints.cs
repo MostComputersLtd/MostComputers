@@ -1,0 +1,475 @@
+using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
+using MOSTComputers.Models.Common;
+using MOSTComputers.Models.Product.Models;
+using MOSTComputers.Models.Product.Models.ProductImages;
+using MOSTComputers.Models.Product.Models.Promotions;
+using MOSTComputers.Services.Currencies.Contracts;
+using MOSTComputers.Services.Currencies.Models;
+using MOSTComputers.Services.ProductRegister.Models.Requests.Product;
+using MOSTComputers.Services.ProductRegister.Services.Contracts;
+using MOSTComputers.Services.ProductRegister.Services.ProductImages.Contracts;
+using MOSTComputers.Services.ProductRegister.Services.Products.Contracts;
+using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts;
+using OneOf;
+
+using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
+
+namespace MOSTComputers.UI.Web.Client2.Components.Home;
+
+public static class HomePageComponentEndpoints
+{
+    public sealed class ProductSearchOptions
+    {
+        public int? PageNumber { get; set; }
+        public string? SearchData { get; set; }
+        public int? CategoryId { get; set; }
+        public int? ManufacturerId { get; set; }
+        public bool? AvailableOnly { get; set; }
+        public ProductSearchSortingOptions? SortingMethod { get; set; }
+    }
+
+    public enum ProductSearchSortingOptions
+    {
+        Default = 0,
+        PriceDescending = 1,
+        PriceAscending = 2,
+        PromotionsFirst = 3,
+        Alphabetically = 4,
+    }
+
+    private sealed class ManufacturerSearchResponse
+    {
+        public int? id { get; set; }
+        public string? displayName { get; set; }
+    }
+
+    internal const string EndpointGroupUniqueRoute = "home/";
+
+    private const int _searchResultsPageCount = 50;
+
+    public static IEndpointConventionBuilder MapProductDataComponentEndpoints(
+        this IEndpointRouteBuilder endpoints)
+    {
+        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupUniqueRoute);
+
+        endpointGroup.MapGet("/search/manufacturers/{categoryId:int?}", GetManufacturersForCategoryAsync);
+        endpointGroup.MapPost("/search", GetProductTableForSearchedProductsAsync);
+
+        return endpointGroup;
+    }
+
+    private static async Task<JsonResult> GetManufacturersForCategoryAsync(
+        [FromRoute(Name = "categoryId")] int? categoryId,
+        [FromServices] IProductSearchService productSearchService,
+        IManufacturerService manufacturerService)
+    {
+        List<Manufacturer> manufacturersInSelect;
+
+        if (categoryId.HasValue)
+        {
+            ProductSearchRequest productSearchRequest = new()
+            {
+                OnlyVisibleByEndUsers = true,
+                CategoryId = categoryId.Value,
+                ProductStatus = ProductStatusSearchOptions.AvailableAndCall,
+            };
+
+            List<Product> visibleProductsInCategory = await productSearchService.SearchProductsAsync(productSearchRequest);
+
+            List<Manufacturer> manufacturersInProducts = new();
+
+            foreach (Product product in visibleProductsInCategory)
+            {
+                if (product.Manufacturer is null || manufacturersInProducts.Any(x => x.Id == product.Manufacturer.Id)) continue;
+
+                manufacturersInProducts.Add(product.Manufacturer);
+            }
+
+            manufacturersInSelect = manufacturersInProducts;
+        }
+        else
+        {
+            manufacturersInSelect = await manufacturerService.GetAllAsync();
+        }
+
+        IEnumerable<ManufacturerSearchResponse> manufacturerSearchResponses = manufacturersInSelect
+            .Select(x => new ManufacturerSearchResponse()
+            {
+                id = x.Id,
+                displayName = x.RealCompanyName,
+            });
+
+        JsonResult result = new(manufacturerSearchResponses)
+        {
+            StatusCode = 200
+        };
+
+        return result;
+    }
+
+    private static async Task<IResult> GetProductTableForSearchedProductsAsync(
+        [FromBody] ProductSearchOptions productSearchOptions,
+        [FromServices] IProductSearchService productSearchService,
+        [FromServices] IProductImageFileReadService productImageFileReadService,
+        [FromServices] IPromotionService promotionService,
+        [FromServices] ICurrencyVATPercentageProvider currencyVATPercentageProvider,
+        [FromServices] ICurrencyVATService currencyVATService,
+        [FromServices] ICurrencyConversionService currencyConversionService)
+    {
+        List<ProductList.ProductDisplayData> products = await SearchProductsForProductListAsync(
+            productSearchOptions,
+            productSearchService,
+            productImageFileReadService,
+            promotionService,
+            currencyVATPercentageProvider,
+            currencyVATService,
+            currencyConversionService);
+
+        if (products.Count == 0) return Results.NoContent();
+
+        return new RazorComponentResult<ProductList>(new
+        {
+            Products = products,
+        });
+    }
+
+    internal static async Task<List<ProductList.ProductDisplayData>> SearchProductsForProductListAsync(
+        [FromBody] ProductSearchOptions productSearchOptions,
+        [FromServices] IProductSearchService productSearchService,
+        [FromServices] IProductImageFileReadService productImageFileReadService,
+        [FromServices] IPromotionService promotionService,
+        [FromServices] ICurrencyVATPercentageProvider currencyVATPercentageProvider,
+        [FromServices] ICurrencyVATService currencyVATService,
+        [FromServices] ICurrencyConversionService currencyConversionService)
+    {
+        List<Product> products = await SearchProductsAsync(productSearchService, promotionService, productSearchOptions);
+
+        if (products.Count == 0) return [];
+
+        List<ProductList.ProductDisplayData> productDisplayDatas = await GetDisplayDataFromProductsAsync(
+            productImageFileReadService,
+            promotionService,
+            currencyVATPercentageProvider,
+            currencyVATService,
+            currencyConversionService,
+            products,
+            Currency.EUR,
+            Currency.BGN);
+
+        return productDisplayDatas;
+    }
+
+    private static async Task<List<Product>> SearchProductsAsync(
+        IProductSearchService productSearchService,
+        IPromotionService promotionService,
+        ProductSearchOptions productSearchOptions)
+    {
+        ProductSearchRequest productSearchRequest = new()
+        {
+            OnlyVisibleByEndUsers = true,
+            UserInputString = productSearchOptions.SearchData,
+            CategoryId = productSearchOptions.CategoryId,
+            ManufacturerId = productSearchOptions.ManufacturerId,
+            ProductStatus = productSearchOptions.AvailableOnly == true ?
+                ProductStatusSearchOptions.Available : ProductStatusSearchOptions.AvailableAndCall,
+        };
+
+        List<Product> products = await productSearchService.SearchProductsAsync(productSearchRequest);
+
+        int currentPageNumber = (productSearchOptions.PageNumber - 1) ?? 0;
+
+        int productsToDisplayStartIndex = currentPageNumber * _searchResultsPageCount;
+
+        if (products.Count <= productsToDisplayStartIndex) return new();
+
+        List<Product>? productsToAdd = null;
+
+        if (productSearchOptions.SortingMethod != null)
+        {
+            products = await SortProductsAsync(promotionService, products, productSearchOptions.SortingMethod.Value);
+        }
+        else if (productSearchRequest.CategoryId == null
+            && productSearchRequest.ManufacturerId == null
+            && string.IsNullOrWhiteSpace(productSearchRequest.UserInputString))
+        {
+            SortProductsFromSecondCategoryUp(products);
+        }
+
+        int productsToDisplayCount = Math.Min(_searchResultsPageCount, products.Count - productsToDisplayStartIndex);
+
+        productsToAdd ??= products.Slice(productsToDisplayStartIndex, productsToDisplayCount);
+
+        return productsToAdd;
+    }
+
+    private static async Task<List<Product>> SortProductsAsync(
+        IPromotionService promotionService,
+        List<Product> products,
+        ProductSearchSortingOptions productSearchSortingOptions)
+    {
+        if (products.Count == 0 || productSearchSortingOptions == ProductSearchSortingOptions.Default) return products;
+
+        if (productSearchSortingOptions == ProductSearchSortingOptions.PriceDescending)
+        {
+            return products.OrderBy(x => x.Price ?? int.MaxValue).ToList();
+        }
+
+        if (productSearchSortingOptions == ProductSearchSortingOptions.PriceAscending)
+        {
+            return products.OrderByDescending(x => x.Price ?? int.MinValue).ToList();
+        }
+
+        if (productSearchSortingOptions == ProductSearchSortingOptions.PromotionsFirst)
+        {
+            IEnumerable<int> productIds = products.Select(x => x.Id);
+
+            List<IGrouping<int?, Promotion>> promotionsForProducts
+                = await promotionService.GetAllActiveForSelectionOfProductsAsync(productIds);
+
+            Dictionary<int, List<Promotion>> promotionsByProductId = promotionsForProducts
+                .Where(group => group.Key.HasValue)
+                .ToDictionary(group => group.Key!.Value, group => group.ToList());
+
+           return products
+                .OrderBy(x => !DoesProductHaveAnyPromotions(promotionsByProductId, x))
+                .ThenBy(x => x.DisplayOrder ?? int.MaxValue)
+                .ToList();
+        }
+
+        return products
+            .OrderBy(x => string.IsNullOrWhiteSpace(x.Name))
+            .ThenBy(x => x.Name)
+            .ThenBy(x => x.DisplayOrder ?? int.MaxValue)
+            .ToList();
+    } 
+
+    private static void SortProductsFromSecondCategoryUp(List<Product> products)
+    {
+        products.Sort(CompareProductsFromSecondCategoryUp);
+    }
+
+    private static int CompareProductsFromSecondCategoryUp(Product product1, Product product2)
+    {
+        int categorySortIndex1 = product1.CategoryId > 1 ? product1.CategoryId.Value : int.MaxValue;
+        int categorySortIndex2 = product2.CategoryId > 1 ? product2.CategoryId.Value : int.MaxValue;
+
+        int categoryComparison = categorySortIndex1 - categorySortIndex2;
+
+        if (categoryComparison != 0) return categoryComparison;
+
+        int displayOrder1 = product1.DisplayOrder ?? int.MaxValue;
+        int displayOrder2 = product2.DisplayOrder ?? int.MaxValue;
+
+        int displayOrderComparison = displayOrder1 - displayOrder2;
+
+        if (displayOrderComparison != 0) return displayOrderComparison;
+
+        return product1.Id.CompareTo(product2.Id);
+    }
+
+    private static async Task<List<ProductList.ProductDisplayData>> GetDisplayDataFromProductsAsync(
+        IProductImageFileReadService productImageFileReadService,
+        IPromotionService promotionService,
+        ICurrencyVATPercentageProvider currencyVATPercentageProvider,
+        ICurrencyVATService currencyVATService,
+        ICurrencyConversionService currencyConversionService,
+        List<Product> products,
+        Currency currency,
+        Currency? secondaryCurrency)
+    {
+        List<ProductList.ProductDisplayData> productDisplayDatas = new();
+
+        IEnumerable<int> productIds = products.Select(x => x.Id);
+
+        List<IGrouping<int, ProductImageFileData>> productImageFiles
+            = await productImageFileReadService.GetAllInProductsAsync(productIds);
+
+        Dictionary<Product, ChangeCurrencyRequest> currencyChangeRequests = products
+            .Where(productData => productData.Price.HasValue && productData.Currency.HasValue)
+            .ToDictionary(product => product, productData =>
+            {
+                return new ChangeCurrencyRequest()
+                {
+                    Value = productData.Price!.Value,
+                    CurrentCurrency = productData.Currency!.Value,
+                    NewCurrency = currency
+                };
+            });
+
+        Dictionary<Product, ChangeCurrencyRequest>? secondaryChangeRequests = null;
+
+        if (secondaryCurrency is not null)
+        {
+            secondaryChangeRequests = products
+                .Where(productData => productData.Price.HasValue && productData.Currency.HasValue)
+                .ToDictionary(product => product, productData =>
+                {
+                    return new ChangeCurrencyRequest()
+                    {
+                        Value = productData.Price!.Value,
+                        CurrentCurrency = productData.Currency!.Value,
+                        NewCurrency = secondaryCurrency.Value,
+                    };
+                });
+        }
+
+        Dictionary<ChangeCurrencyRequest, OneOf<decimal, OneOf.Types.NotFound>> currencyChangeResults
+            = await currencyConversionService.ChangeCurrenciesAsync(currencyChangeRequests.Values.ToList());
+
+        Dictionary<ChangeCurrencyRequest, OneOf<decimal, OneOf.Types.NotFound>>? secondaryCurrencyChangeResults = null;
+
+        List<IGrouping<int?, Promotion>> promotionsForProducts
+            = await promotionService.GetAllActiveForSelectionOfProductsAsync(productIds);
+
+        Dictionary<int, List<Promotion>> promotionsByProductId = promotionsForProducts
+            .Where(group => group.Key.HasValue)
+            .ToDictionary(group => group.Key!.Value, group => group.ToList());
+
+        if (secondaryChangeRequests is not null)
+        {
+            secondaryCurrencyChangeResults = await currencyConversionService.ChangeCurrenciesAsync(secondaryChangeRequests.Values.ToList());
+        }
+
+        foreach (Product product in products)
+        {
+            string? firstImageUrl = null;
+
+            IGrouping<int, ProductImageFileData>? productFiles = productImageFiles.Find(x => x.Key == product.Id);
+
+            ProductImageFileData? firstFileWithName = null;
+
+            if (productFiles != null)
+            {
+                foreach (ProductImageFileData productFile in productFiles)
+                {
+                    if (productFile.FileName == null) continue;
+
+                    if (firstFileWithName == null || productFile.DisplayOrder < firstFileWithName.DisplayOrder)
+                    {
+                        firstFileWithName = productFile;
+                    }
+                }
+            }
+
+            if (firstFileWithName != null)
+            {
+                firstImageUrl = JoinUrlPath(ProductImageFileDataEndpoints.EndpointGroupRoute, firstFileWithName.FileName!);
+            }
+
+            bool hasPromotion = DoesProductHaveAnyPromotions(promotionsByProductId, product);
+
+            ProductList.PriceDisplayData? priceDisplayData = GetProductDisplayPriceData(
+                currencyVATPercentageProvider,
+                currencyVATService,
+                currency,
+                currencyChangeRequests,
+                currencyChangeResults,
+                product);
+
+            ProductList.PriceDisplayData? secondaryPriceDisplayData = GetProductDisplayPriceData(
+                currencyVATPercentageProvider,
+                currencyVATService,
+                secondaryCurrency,
+                secondaryChangeRequests,
+                secondaryCurrencyChangeResults,
+                product);
+
+            ProductList.ProductDisplayData productDisplayData = new()
+            {
+                Product = product,
+                NeedsPromotionalBanner = hasPromotion,
+                ProductImageUrl = firstImageUrl,
+                PriceDisplayData = priceDisplayData,
+                SecondaryPriceDisplayData = secondaryPriceDisplayData,
+            };
+
+            productDisplayDatas.Add(productDisplayData);
+        }
+
+        return productDisplayDatas;
+    }
+
+    private static ProductList.PriceDisplayData? GetProductDisplayPriceData(
+        ICurrencyVATPercentageProvider currencyVATPercentageProvider,
+        ICurrencyVATService currencyVATService,
+        Currency? currency,
+        Dictionary<Product, ChangeCurrencyRequest>? currencyChangeRequests,
+        Dictionary<ChangeCurrencyRequest, OneOf<decimal, OneOf.Types.NotFound>>? currencyChangeResults,
+        Product product)
+    {
+        if (currency == null || currencyChangeRequests == null || currencyChangeResults == null)
+        {
+            return null;
+        }
+
+        decimal vatPercentage = currencyVATPercentageProvider.GetDefaultVATPercentage();
+
+        ProductList.PriceDisplayData? priceDisplayData = null;
+
+        if (product.Price != null && product.Currency != null)
+        {
+            ChangeCurrencyRequest request = currencyChangeRequests[product];
+
+            if (currencyChangeResults.TryGetValue(request, out OneOf<decimal, OneOf.Types.NotFound> result)
+                && result.IsT0)
+            {
+                decimal priceWithVat = currencyVATService.AddVATToPrice(result.AsT0, 1, vatPercentage);
+
+                priceDisplayData = new()
+                {
+                    Amount = priceWithVat,
+                    Currency = currency.Value,
+                };
+            }
+        }
+
+        return priceDisplayData;
+    }
+
+    private static bool DoesProductHaveAnyPromotions(Dictionary<int, List<Promotion>> promotionsByProductId, Product product)
+    {
+        if (DoesProductHaveInfoPromotion(product))
+        {
+            return true;
+        }
+
+        if (!promotionsByProductId.TryGetValue(product.Id, out List<Promotion>? promotions)) return false;
+
+        foreach (Promotion? promotion in promotions)
+        {
+            if ((promotion.Id == product.PromotionPid || promotion.Id == product.PromotionRid)
+                && IsPromotionActive(promotion))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool DoesProductHaveInfoPromotion(Product product)
+    {
+        if (product.AlertExpireDate is not null && product.AlertExpireDate < DateTime.Now) return false;
+
+        int? promotionPictureId = product.AlertPictureId;
+
+        if (promotionPictureId is null || promotionPictureId <= 0)
+        {
+            promotionPictureId = product.PromotionPictureId;
+        }
+
+        if (promotionPictureId is null || promotionPictureId <= 0)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsPromotionActive(Promotion promotion)
+    {
+        return (promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
+            && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now);
+    } 
+}

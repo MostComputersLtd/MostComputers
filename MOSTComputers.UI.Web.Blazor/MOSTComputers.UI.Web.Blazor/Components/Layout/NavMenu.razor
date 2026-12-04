@@ -6,8 +6,8 @@
     <nav class="custom-navbar nav-with-scrollable-part">
 
         <a class="navbar-brand" href="/">
-            <img class="navbar-brand-image navbar-brand-image-big" src="/img/Logos/logo-navbar-big.svg" />
-            <img class="navbar-brand-image navbar-brand-image-small" src="/img/Logos/logo-navbar-small.svg" />
+            <img class="navbar-brand-image navbar-brand-image-big" src="@Assets["img/Logos/logo-navbar-big.svg"]" />
+            <img class="navbar-brand-image navbar-brand-image-small" src="@Assets["img/Logos/logo-navbar-small.svg"]" />
         </a>
 
         <address class="navbar-brand-contacts">
@@ -29,7 +29,7 @@
                 </NavLink>
             </div>
 
-			<div class="nav-item">
+            <div class="nav-item">
                 <a class="nav-link" href="promotions" data-enhance-nav="false">
                     Promotions
                 </a>
@@ -42,7 +42,7 @@
             </div>
 
             <div class="nav-item">
-                <NavLink class="nav-link" href="repairs">
+                <NavLink class="nav-link" href="repairs" data-enhance-nav="false">
                     Repairs
                 </NavLink>
             </div>
@@ -54,33 +54,33 @@
                             Product Editor
                         </NavLink>
                     </div>
-				</Authorized>
-			</AuthorizeView>
+                </Authorized>
+            </AuthorizeView>
 
-			<AuthorizeView Roles="PromotionEditor">
+            <AuthorizeView Roles="PromotionEditor">
                 <Authorized>
                     <div class="nav-item">
                         <a class="nav-link" href="promotionGroups" data-enhance-nav="false">
                             Promotion Groups
                         </a>
                     </div>
-				</Authorized>
-			</AuthorizeView>
+                </Authorized>
+            </AuthorizeView>
 
-			<AuthorizeView Roles="ProductEditor">
+            <AuthorizeView Roles="ProductEditor">
                 <Authorized>
                     <div class="nav-item">
                         <NavLink class="nav-link" href="promotionFiles" data-enhance-nav="false">
                             Promotion Files
                         </NavLink>
                     </div>
-				</Authorized>
-			</AuthorizeView>
+                </Authorized>
+            </AuthorizeView>
 
             <AuthorizeView Roles="Admin">
                 <Authorized>
                     <div class="nav-item">
-                        <NavLink class="nav-link" href="productBarcodeScanner">
+                        <NavLink class="nav-link" href="productBarcodeScanner" data-enhance-nav="false">
                             Barcode Scanner
                         </NavLink>
                     </div>
@@ -122,20 +122,27 @@
 
             <AuthorizeView Roles="Admin,Employee,CustomerInvoiceViewer">
                 <div class="nav-item">
-                    <NavLink class="nav-link" href="documents">
+                    <NavLink class="nav-link" href="documents" data-enhance-nav="false">
                         Documents
                     </NavLink>
                 </div>
             </AuthorizeView>
 
             <div class="nav-end-data-container">
-				<div class="nav-item">
+
+                <div class="nav-item">
+                    <a class="nav-link" href="https://mostcomputers.bg/" target="_blank" style="white-space: nowrap;">
+                        Вход MOST Computers
+                    </a>
+                </div>
+
+                <div class="nav-item">
                     <a class="nav-link" href="http://www.mostbg.com/most/PriceList.aspx" target="_blank">
                         Вход B2B
                     </a>
                 </div>
 
-                <div class="nav-item">
+                <div class="nav-item" data-enhance-nav="false">
                     <NavLink class="nav-link" href="contactUs">
                         Contact us
                     </NavLink>
@@ -144,12 +151,12 @@
                 <AuthorizeView Roles="Admin">
                     <Authorized>
                         <div class="nav-item">
-                            <NavLink class="nav-link" href="account/manage/adminPanel">
+                            <NavLink class="nav-link" href="account/manage/adminPanel" data-enhance-nav="false">
                                 AMP
                             </NavLink>
                         </div>
-					</Authorized>
-				</AuthorizeView>
+                    </Authorized>
+                </AuthorizeView>
 
                 <AuthorizeView>
                     <Authorized>

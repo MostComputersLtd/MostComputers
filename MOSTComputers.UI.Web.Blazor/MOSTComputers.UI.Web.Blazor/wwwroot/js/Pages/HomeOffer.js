@@ -8,6 +8,7 @@ const additionalInfoInputId = "additionalInfoInput";
 
 const saveButtonId = "saveButton";
 const printButtonId = "printButton";
+const saveExcelButtonId = "saveExcelButton";
 
 const itemName = "productOfferItem";
 const itemQuantityInputName = "productQuantityInput";
@@ -37,9 +38,11 @@ function initEvents() {
 
     const saveButton = document.getElementById(saveButtonId);
     const printButton = document.getElementById(printButtonId);
+    const saveExcelButton = document.getElementById(saveExcelButtonId);
 
     saveButton.addEventListener("click", onSaveButtonClicked);
     printButton.addEventListener("click", onPrintButtonClicked);
+    saveExcelButton.addEventListener("click", onSaveExcelButtonClicked);
 
     const items = document.querySelectorAll(`[name="${itemName}"]`);
 
@@ -214,10 +217,10 @@ function roundStandard(value) {
 
 async function onSaveButtonClicked(e) {
 
-    const copyButton = e.currentTarget;
+    const saveButton = e.currentTarget;
 
     try {
-        copyButton.classList.add(loadingClass);
+        saveButton.classList.add(loadingClass);
 
         const requestData = getHomeOfferPdfRequestData();
 
@@ -227,14 +230,36 @@ async function onSaveButtonClicked(e) {
 
         const filename = generateHomeOfferPdfFilename(requestData.offerNumber);
 
-        await downloadPdfFile(file, filename);
+        await downloadFile(file, filename);
     }
     finally {
-        copyButton.classList.remove(loadingClass);
+        saveButton.classList.remove(loadingClass);
     }
 }
 
-async function downloadPdfFile(blob, fileName) {
+async function onSaveExcelButtonClicked(e) {
+
+    const saveExcelButton = e.currentTarget;
+
+    try {
+        saveExcelButton.classList.add(loadingClass);
+
+        const requestData = getHomeOfferPdfRequestData();
+
+        const file = await getHomeOfferExcelSpreadsheetAsync(requestData);
+
+        if (file == null) return;
+
+        const filename = generateHomeOfferExcelSpreadsheetFilename(requestData.offerNumber);
+
+        await downloadFile(file, filename);
+    }
+    finally {
+        saveExcelButton.classList.remove(loadingClass);
+    }
+}
+
+async function downloadFile(blob, fileName) {
 
     const link = document.createElement('a');
 
@@ -301,6 +326,20 @@ function printDocumentViaIframe(blob) {
 
 function generateHomeOfferPdfFilename(offerNumber) {
 
+    const filename = generateHomeOfferFileNameWithoutExtension(offerNumber);
+
+    return filename + ".pdf";
+}
+
+function generateHomeOfferExcelSpreadsheetFilename(offerNumber) {
+
+    const filename = generateHomeOfferFileNameWithoutExtension(offerNumber);
+
+    return filename + ".xlsx";
+}
+
+function generateHomeOfferFileNameWithoutExtension(offerNumber) {
+
     let filename = "MOST";
 
     if (offerNumber != null) {
@@ -308,7 +347,7 @@ function generateHomeOfferPdfFilename(offerNumber) {
         filename += `_${offerNumber}`;
     }
 
-    return filename + ".pdf";
+    return filename;
 }
 
 async function getHomeOfferPdfFromCurrentData() {
@@ -336,14 +375,32 @@ async function getHomeOfferPdfAsync(requestData) {
     return await response.blob();
 }
 
+async function getHomeOfferExcelSpreadsheetAsync(requestData) {
+
+    const url = "api/components/home/offer/excel";
+
+    const response = await fetch(url, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/problem+json"
+        },
+        body: JSON.stringify(requestData)
+    });
+
+    if (!response.ok) return null;
+
+    return await response.blob();
+}
+
 function getHomeOfferPdfRequestData() {
 
     const offerNumberInput = document.getElementById(offerNumberInputId);
     const additionalInfoInput = document.getElementById(additionalInfoInputId);
 
-    let offerNumber = parseInt(offerNumberInput.value);
+    let offerNumber = offerNumberInput.value
 
-    if (isNaN(offerNumber)) {
+    if (!offerNumber) {
 
         offerNumber = null;
     }

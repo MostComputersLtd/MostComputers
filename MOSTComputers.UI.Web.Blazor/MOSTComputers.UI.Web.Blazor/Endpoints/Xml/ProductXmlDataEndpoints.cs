@@ -14,6 +14,7 @@ using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
 using System.ComponentModel;
 using System.Security.Claims;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Endpoints.PromotionPictureSource;
 using static MOSTComputers.Utils.Files.FilePathUtils;
 
@@ -170,7 +171,8 @@ public static class ProductXmlDataEndpoints
 
     [ProducesResponseType<ProductsXmlFullData>(200, "application/xml",
         Description = "The XML data for products in the specified manufacturer.")]
-    [ProducesResponseType(404, Description = "The specified manufacturer ID is invalid.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified manufacturer ID is invalid.")]
     private static async Task<IResult> GetXmlForAllProductsInManufacturerAsync(
         [FromRoute(Name = "manufacturerId")]
         [Description("The ID of the manufacturer.")]
@@ -183,7 +185,7 @@ public static class ProductXmlDataEndpoints
         [FromServices] IProductToXmlService productXmlService,
         [FromServices] IXmlDownloadsRepository xmlDownloadsRepository)
     {
-        if (manufacturerId == null) return Results.NotFound();
+        if (manufacturerId == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         HttpRequest request = httpContext.Request;
 
@@ -221,7 +223,8 @@ public static class ProductXmlDataEndpoints
 
     [ProducesResponseType<ProductsXmlFullData>(200, "application/xml",
         Description = "The XML data for products in the specified category.")]
-    [ProducesResponseType(404, Description = "The specified category ID is invalid.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified category ID is invalid.")]
     private static async Task<IResult> GetXmlForAllProductsInCategoryAsync(
         [FromRoute(Name = "categoryId")]
         [Description("The ID of the category.")]
@@ -234,7 +237,7 @@ public static class ProductXmlDataEndpoints
         [FromServices] IProductToXmlService productXmlService,
         [FromServices] IXmlDownloadsRepository xmlDownloadsRepository)
     {
-        if (categoryId == null) return Results.NotFound();
+        if (categoryId == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         HttpRequest request = httpContext.Request;
 
@@ -272,7 +275,8 @@ public static class ProductXmlDataEndpoints
 
     [ProducesResponseType<ProductsXmlFullData>(200, "application/xml",
         Description = "The XML data for the specified product.")]
-    [ProducesResponseType(404, Description = "The specified product does not exist or is not available.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified product does not exist or is not available.")]
     private static async Task<IResult> GetXmlForProductAsync(
         [FromRoute(Name = "productId")]
         [Description("The ID of the product.")]
@@ -296,7 +300,7 @@ public static class ProductXmlDataEndpoints
 
         if (product == null)
         {
-            return Results.NotFound(productId);
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         ProductSearchRequest productSearchRequest = new()
@@ -309,7 +313,7 @@ public static class ProductXmlDataEndpoints
 
         if (singleProductList.Count == 0)
         {
-            return Results.NotFound(productId);
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         ProductXmlOptions productXmlOptions = new()

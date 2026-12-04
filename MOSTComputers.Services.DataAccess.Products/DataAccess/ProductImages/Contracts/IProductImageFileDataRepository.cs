@@ -13,7 +13,7 @@ public interface IProductImageFileDataRepository
     Task<List<ProductImageFileData>> GetAllInProductAsync(int productId);
     Task<ProductImageFileData?> GetByIdAsync(int id);
     Task<ProductImageFileData?> GetByProductIdAndImageIdAsync(int productId, int imageId);
-    Task<ProductImageFileData?> GetByFileNameAsync(string fileName);
+    Task<ProductImageFileData?> GetByFilenameAsync(string fileName);
     Task<OneOf<int, UnexpectedFailureResult>> InsertAsync(ProductImageFileNameInfoCreateRequest createRequest);
     Task<OneOf<Success, UnexpectedFailureResult>> UpdateAsync(ProductImageFileNameInfoByIdUpdateRequest updateRequest);
     Task<bool> DeleteAllForProductIdAsync(int productId);

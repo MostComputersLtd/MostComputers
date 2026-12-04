@@ -173,7 +173,8 @@ public sealed class PromotionGroupService : IPromotionGroupService
         ManufacturerToPromotionGroupRelation? existingManufacturerRelation
             = await _manufacturerToPromotionGroupRelationService.GetByManufacturerIdAsync(relatedManufacturerId);
 
-        if (existingManufacturerRelation != null)
+        if (existingManufacturerRelation != null
+            && existingManufacturerRelation.PromotionGroupId != updateRequest.Id)
         {
             ValidationFailure repeatedIdError = new(
                 nameof(updateRequest.RelatedManufacturerId),

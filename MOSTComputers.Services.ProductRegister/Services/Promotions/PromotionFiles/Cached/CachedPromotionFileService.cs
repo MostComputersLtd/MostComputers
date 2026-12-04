@@ -198,9 +198,9 @@ internal sealed class CachedPromotionFileService : IPromotionFileService
         return result;
     }
 
-    public async Task<OneOf<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>> UpdateAsync(UpdatePromotionFileRequest updateRequest)
+    public async Task<OneOf<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>> UpdateAsync(UpdatePromotionFileRequest updateRequest)
     {
-        OneOf<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult> result =
+        OneOf<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult> result =
             await _promotionFileService.UpdateAsync(updateRequest);
 
         if (result.IsT0)

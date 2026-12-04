@@ -5,11 +5,14 @@ const copyLinkButtonId = "copyLinkButton";
 const copyLinkButtonTextId = "copyLinkButtonText";
 const copyLinkButtonCheckmarkId = "copyLinkButtonCheckmark";
 
+const openGroupPromotionRelatedProductsPopupButtonId = "openGroupPromotionRelatedProductsPopupButton";
+
 const carouselIndicatorName = "carouselIndicator";
 
 const copyLinkButtonProductIdAttribute = "data-product-id";
 
 const carouselIndicatorImageOrHtmlContentUrlAttribute = "data-image-or-html-content-url";
+const openGroupPromotionRelatedProductsPopupButtonGroupPromotionIdsAttribute = "data-related-group-promotion-ids";
 
 const copyLinkButtonCheckedClass = "link-copied";
 
@@ -22,8 +25,13 @@ const htmlContentInCarouselIndicatorContainerClass = "carousel-indicator-html-co
 export async function initEventsAndCarousel(carousel) {
 
     const copyLinkButton = document.getElementById(copyLinkButtonId);
+    const openGroupPromotionRelatedProductsPopupButton = document.getElementById(openGroupPromotionRelatedProductsPopupButtonId);
 
     copyLinkButton.addEventListener("click", copyLinkToClipboardAndAnimateCopyButton)
+
+    if (openGroupPromotionRelatedProductsPopupButton) {
+        openGroupPromotionRelatedProductsPopupButton.addEventListener("click", openGroupPromotionRelatedProductsPopup)
+    }
 
     if (carousel) {
 
@@ -35,10 +43,6 @@ export async function initEventsAndCarousel(carousel) {
         }
 
         carouselModule.initNavigationEvents(carousel);
-
-        await carouselModule.waitForAllImagesInContainerToDecode(carousel);
-
-        await resizeHtmlContentInCarousel(carousel);
 
         await carouselModule.initAutoSlideEventsAsync(carousel, true, true);
     } 
@@ -72,21 +76,6 @@ export async function resizeHtmlContentInCarousel(carousel) {
 
     const htmlItemsInCarouselIndicators = [...carousel.getElementsByClassName(htmlContentInCarouselIndicatorItemClass)];
 
-    for (const htmlItem of htmlItemsInCarouselViewport) {
-
-        const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselContainerClass}`)
-
-        await carouselModule.waitForAllImagesInContainerToDecode(htmlContainer);
-
-        const scale = Math.min(
-            htmlItem.clientWidth / htmlContainer.scrollWidth,
-            htmlItem.clientHeight / htmlContainer.scrollHeight,
-            1
-        );
-
-        htmlContainer.style.transform = `scale(${scale})`;
-    }
-
     for (const htmlItem of htmlItemsInCarouselIndicators) {
 
         const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselIndicatorContainerClass}`)
@@ -102,6 +91,21 @@ export async function resizeHtmlContentInCarousel(carousel) {
         htmlItem.style.width = "inherit";
         htmlContainer.style.transform = `scale(${scale})`;
     }
+
+    for (const htmlItem of htmlItemsInCarouselViewport) {
+
+        const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselContainerClass}`)
+
+        await carouselModule.waitForAllImagesInContainerToDecode(htmlContainer);
+
+        const scale = Math.min(
+            htmlItem.clientWidth / htmlContainer.scrollWidth,
+            htmlItem.clientHeight / htmlContainer.scrollHeight,
+            1
+        );
+
+        htmlContainer.style.transform = `scale(${scale})`;
+    } 
 }
 
 async function copyLinkToClipboardAndAnimateCopyButton(e) {
@@ -121,6 +125,45 @@ async function copyLinkToClipboardAndAnimateCopyButton(e) {
     copyLinkButtonCheckmark.classList.add(copyLinkButtonCheckedClass);
 
     setTimeout(() => removeCopyLinkButtonAnimation(copyLinkButtonText, copyLinkButtonCheckmark), 1000);
+}
+
+async function openGroupPromotionRelatedProductsPopup(e) {
+
+    const openGroupPromotionRelatedProductsPopupButton = e.currentTarget;
+
+    const openGroupPromotionRelatedProductsPopupButtonGroupPromotionIds
+        = openGroupPromotionRelatedProductsPopupButton.getAttribute(openGroupPromotionRelatedProductsPopupButtonGroupPromotionIdsAttribute);
+
+    const groupPromotionIds = openGroupPromotionRelatedProductsPopupButtonGroupPromotionIds.split(",");
+
+    const relatedPromotionIdsPerPromotion = [];
+
+    for (const groupPromotionId of groupPromotionIds) {
+
+        const uri = `/api/promotionGroup/json/relatedProducts/${groupPromotionId}`;
+
+        const response = await fetch(uri, {
+            method: "GET",
+            headers: {
+                'Accept': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+
+            return;
+        }
+
+        const relatedProductIds = await response.json();
+
+        const relatedProductIdsSearchResult = relatedProductIds.join(", ");
+
+        relatedPromotionIdsPerPromotion.push(relatedProductIdsSearchResult);
+    }
+
+    const printedResult = relatedPromotionIdsPerPromotion.join('\n');
+
+    alert(printedResult);
 }
 
 function removeCopyLinkButtonAnimation(copyLinkButtonText, copyLinkButtonCheckmark) {

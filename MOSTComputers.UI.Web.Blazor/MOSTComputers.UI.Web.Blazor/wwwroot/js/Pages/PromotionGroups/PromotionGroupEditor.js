@@ -1,4 +1,5 @@
 ﻿import * as fetchWithAuthRedirect from "../../Authentication/FetchWithAuthRedirect.js";
+import * as antiforgeryUtils from "../../Common/AntiforgeryUtils.js";
 import * as popup from "../../Primitives/Popup.js";
 import * as common from "./Common.js";
 import * as imageResize from "./ImageResize.js";
@@ -55,7 +56,7 @@ async function getPromotionGroupEditorPopupDataResponse(id = null) {
         response = await fetch("api/components/promotionGroups/groupEditorPopup/new", {
             method: "GET",
             headers: {
-                'Accept': "application/html",
+                'Accept': "text/html",
             }
         });
     }
@@ -64,7 +65,7 @@ async function getPromotionGroupEditorPopupDataResponse(id = null) {
         response = await fetch(`api/components/promotionGroups/groupEditorPopup/${id}`, {
             method: "GET",
             headers: {
-                'Accept': "application/html",
+                'Accept': "text/html, application/problem+json",
             }
         });
     }
@@ -130,12 +131,14 @@ async function getPromotionGroupLogoImage(imageUrl, contentType) {
         method: "POST",
         headers: {
             'Content-Type': "application/json",
-            'Accept': "application/html",
+            'Accept': "text/html, application/problem+json",
         },
         body: JSON.stringify(promotionLogoGroupImageOptions)
     });
 
-    if (!response.ok) return null;
+    const didNotRedirect = fetchWithAuthRedirect.handleAuthRedirect(response);
+
+    if (!didNotRedirect || !response.ok) return null;
 
     return await response.text();
 }
@@ -179,12 +182,15 @@ async function createPromotionGroup() {
     const response = await fetch("api/components/promotionGroups/createGroup", {
         method: "POST",
         headers: {
-            "RequestVerificationToken": document.getElementById(common.antiforgeryTokenInputId).value
+            "Accept": "text/plain, application/problem+json",
+            [antiforgeryUtils.antiforgeryHeaderName]: antiforgeryUtils.getAntiforgeryTokenValue()
         },
         body: createRequest
     });
 
-    if (!response.ok) return;
+    const didNotRedirect = fetchWithAuthRedirect.handleAuthRedirect(response);
+
+    if (!didNotRedirect || !response.ok) return;
 
     const newPromotionIdAsString = await response.text();
 
@@ -236,12 +242,15 @@ async function updatePromotionGroup(id) {
     const response = await fetch("api/components/promotionGroups/updateGroup", {
         method: "PUT",
         headers: {
-            "RequestVerificationToken": document.getElementById(common.antiforgeryTokenInputId).value
+            "Accept": "text/plain, application/problem+json",
+            [antiforgeryUtils.antiforgeryHeaderName]: antiforgeryUtils.getAntiforgeryTokenValue()
         },
         body: updateRequest
     });
 
-    if (!response.ok) return;
+    const didNotRedirect = fetchWithAuthRedirect.handleAuthRedirect(response);
+
+    if (!didNotRedirect || !response.ok) return;
 
     await openPromotionGroupEditorPopup(id);
 }

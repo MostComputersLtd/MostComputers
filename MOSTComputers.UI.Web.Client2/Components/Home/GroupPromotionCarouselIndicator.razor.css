@@ -1,0 +1,13 @@
+.group-promotions-carousel-indicator {
+    width: 10px;
+    height: 10px;
+    padding: 0px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.4);
+    border: none;
+    cursor: pointer;
+}
+
+    .group-promotions-carousel-indicator.active-carousel-indicator {
+        background: rgb(57, 57, 57, 1);
+    }

@@ -110,6 +110,13 @@ internal sealed class ProductImageFileService : IProductImageFileService
         return await _imageFileNameInfoRepository.GetByProductIdAndImageIdAsync(productId, imageId);
     }
 
+    public async Task<ProductImageFileData?> GetByFilenameAsync(string filename)
+    {
+        if (string.IsNullOrWhiteSpace(filename)) return null;
+
+        return await _imageFileNameInfoRepository.GetByFilenameAsync(filename);
+    }
+
     public async Task<OneOf<int, ValidationResult, FileSaveFailureResult, FileAlreadyExistsResult, UnexpectedFailureResult>> InsertFileAsync(ProductImageFileCreateRequest createRequest)
     {
         ValidationResult validationResult = ValidateDefault(_createRequestValidator, createRequest);

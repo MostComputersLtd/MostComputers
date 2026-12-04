@@ -7,6 +7,7 @@ using MOSTComputers.Services.DataAccess.Common;
 using MOSTComputers.Services.DataAccess.Products.Configuration;
 using MOSTComputers.Services.DataAccess.Products.DataAccess.Promotions.Files.Contracts;
 using MOSTComputers.Services.DataAccess.Products.Models.Requests.Promotions.Files.PromotionFiles;
+using MOSTComputers.Services.DataAccess.Products.Models.Responses.Promotions.PromotionFileInfos;
 using OneOf;
 using OneOf.Types;
 using System.Data;
@@ -23,6 +24,8 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
     {
         _connectionStringProvider = connectionStringProvider;
     }
+
+    private const string _temporaryInsertFileName = "__GENERATING_FILENAME__";
 
     private readonly IConnectionStringProvider _connectionStringProvider;
 
@@ -151,7 +154,8 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
         return await dbConnection.QueryFirstOrDefaultAsync<PromotionFileInfo>(getByIdQuery, parameters, commandType: CommandType.Text);
     }
 
-    public async Task<OneOf<int, UnexpectedFailureResult>> InsertAsync(PromotionFileInfoCreateRequest createRequest)
+    public async Task<OneOf<PromotionFileInfoInsertResponse, UnexpectedFailureResult>> InsertAsync(
+        PromotionFileInfoCreateRequest createRequest)
     {
         const string insertQuery =
             $"""
@@ -161,10 +165,16 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
                 {ValidToDateColumnName}, {FileNameColumnName}, {ContentTypeColumnName}, {DescriptionColumnName}, {RelatedProductsColumnName},
                 {CreateUserNameColumnName}, {CreateDateColumnName}, {LastUpdateUserNameColumnName}, {LastUpdateDateColumnName})
             OUTPUT INSERTED.{IdColumnName} INTO @InsertedIdTable
-            VALUES (@Name, @Active, @ValidFrom, @ValidTo, @FileName, @ContentType, @Description,
-                @RelatedProducts, @CreateUserName, @CreateDate, @LastUpdateUserName, @LastUpdateDate)
+            VALUES (@Name, @Active, @ValidFrom, @ValidTo, @TemporaryFileName, @ContentType, @Description,
+                @RelatedProducts, @CreateUserName, @CreateDate, @LastUpdateUserName, @LastUpdateDate);
 
-            SELECT TOP 1 Id FROM @InsertedIdTable;
+            UPDATE {PromotionFilesTableName}
+            SET {FileNameColumnName} = CAST({IdColumnName} AS VARCHAR(10)) + '.' + @FileExtension
+            WHERE {IdColumnName} = (SELECT TOP 1 Id FROM @InsertedIdTable);
+
+            SELECT {IdColumnName} AS Id, {FileNameColumnName} AS FileName
+            FROM {PromotionFilesTableName}
+            WHERE {IdColumnName} = (SELECT TOP 1 Id FROM @InsertedIdTable);
             """;
 
         var parameters = new
@@ -173,7 +183,8 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
             createRequest.Active,
             createRequest.ValidFrom,
             createRequest.ValidTo,
-            createRequest.FileName,
+            TemporaryFileName = _temporaryInsertFileName,
+            createRequest.FileExtension,
             createRequest.ContentType,
             createRequest.Description,
             RelatedProducts = createRequest.RelatedProductsString,
@@ -183,14 +194,24 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
             createRequest.LastUpdateDate,
         };
 
+        using TransactionScope transactionScope = new(TransactionScopeAsyncFlowOption.Enabled);
+
         using SqlConnection dbConnection = new(_connectionStringProvider.ConnectionString);
 
-        int? id = await dbConnection.ExecuteScalarAsync<int>(insertQuery, parameters, commandType: CommandType.Text);
+        PromotionFileInfoInsertResponse? data = await dbConnection.QuerySingleOrDefaultAsync<PromotionFileInfoInsertResponse>(
+            insertQuery, parameters, commandType: CommandType.Text);
 
-        return id > 0 ? id.Value : new UnexpectedFailureResult();
+        if (data == null || data.Id <= 0)
+        {
+            return new UnexpectedFailureResult();
+        }
+
+        transactionScope.Complete();
+
+        return data;
     }
 
-    public async Task<OneOf<Success, UnexpectedFailureResult>> UpdateAsync(PromotionFileInfoUpdateRequest updateRequest)
+    public async Task<OneOf<string, NotFound>> UpdateAsync(PromotionFileInfoUpdateRequest updateRequest)
     {
         const string updateQuery =
             $"""
@@ -200,13 +221,14 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
                 {ActiveColumnName} = @Active,
                 {ValidFromDateColumnName} = @ValidFrom,
                 {ValidToDateColumnName} = @ValidTo,
-                {FileNameColumnName} = @FileName,
+                {FileNameColumnName} = CAST({IdColumnName} AS VARCHAR(10)) + '.' + @FileExtension,
                 {ContentTypeColumnName} = @ContentType,
                 {DescriptionColumnName} = @Description,
                 {RelatedProductsColumnName} = @RelatedProducts,
                 {LastUpdateUserNameColumnName} = @LastUpdateUserId,
                 {LastUpdateDateColumnName} = @LastUpdateDate
-            
+                OUTPUT INSERTED.{FileNameColumnName}
+
             WHERE {IdColumnName} = @id;
             """;
 
@@ -217,7 +239,7 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
             updateRequest.Active,
             updateRequest.ValidFrom,
             updateRequest.ValidTo,
-            updateRequest.FileName,
+            updateRequest.FileExtension,
             updateRequest.ContentType,
             updateRequest.Description,
             RelatedProducts = updateRequest.RelatedProductsString,
@@ -227,9 +249,9 @@ internal sealed class PromotionFileInfoRepository : IPromotionFileInfoRepository
 
         using SqlConnection dbConnection = new(_connectionStringProvider.ConnectionString);
 
-        int rowsAffected = await dbConnection.ExecuteAsync(updateQuery, parameters, commandType: CommandType.Text);
+        string? newFileName = await dbConnection.ExecuteScalarAsync<string>(updateQuery, parameters, commandType: CommandType.Text);
 
-        return rowsAffected > 0 ? new Success() : new UnexpectedFailureResult();
+        return newFileName != null ? newFileName : new NotFound();
     }
 
     public async Task<bool> DeleteAsync(int id)

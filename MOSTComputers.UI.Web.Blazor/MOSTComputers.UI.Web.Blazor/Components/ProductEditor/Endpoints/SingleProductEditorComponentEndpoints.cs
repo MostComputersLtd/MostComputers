@@ -38,6 +38,8 @@ using static MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductE
 using static MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup.SingleProductEditorPopup;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 using static MOSTComputers.UI.Web.Blazor.Utils.UrlUtils;
+using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
+using static MOSTComputers.Utils.Files.FilePathUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Components.ProductEditor.Endpoints;
 
@@ -708,9 +710,14 @@ internal static class SingleProductEditorComponentEndpoints
 
             if (string.IsNullOrEmpty(modifiedPromotionHtmlContent)) continue;
 
+            string promotionHtmlUrl = '/' + CombinePathsWithSeparator(
+                '/', GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
+
             ProductData.ProductRelatedGroupPromotionDisplayData productPromotionDisplayData = new()
             {
+                PromotionId = groupPromotionContent.Id,
                 HtmlContent = modifiedPromotionHtmlContent,
+                HtmlContentUrl = promotionHtmlUrl,
             };
 
             productRelatedGroupPromotions.Add(productPromotionDisplayData);

@@ -83,7 +83,7 @@ async function onSelectedImageToAddToPromotion(e) {
 
     const promotionImagesList = document.getElementById(common.promotionImagesListId)
 
-    const promotionImageHtml = await getPromotionImage(fileObjectUrl);
+    const promotionImageHtml = await getPromotionImage(fileObjectUrl, file.type);
 
     promotionImagesList.insertAdjacentHTML("beforeend", promotionImageHtml);
 
@@ -112,15 +112,15 @@ async function onSelectedImageToAddToPromotion(e) {
     imageDeleteButton.addEventListener('click', removePromotionImageOnClick);
 }
 
-async function getPromotionImage(imageUrl) {
+async function getPromotionImage(imageUrl, fileType) {
 
-    const promotionImageOptions = getPromotionImageOptions(imageUrl);
+    const promotionImageOptions = getPromotionImageOptions(imageUrl, fileType);
 
     const response = await fetch("api/components/promotionGroups/images", {
         method: "POST",
         headers: {
             'Content-Type': "application/json",
-            'Accept': "application/html",
+            'Accept': "text/html, application/problem+json",
         },
         body: JSON.stringify(promotionImageOptions)
     });
@@ -134,7 +134,7 @@ async function getPromotionImage(imageUrl) {
     return await response.text();
 }
 
-function getPromotionImageOptions(imageUrl) {
+function getPromotionImageOptions(imageUrl, fileType) {
 
     const imageList = document.getElementById(common.promotionImagesListId);
 
@@ -161,6 +161,7 @@ function getPromotionImageOptions(imageUrl) {
     return {
         Index: index,
         ImageUrl: imageUrl,
+        ContentType: fileType
     }
 }
 

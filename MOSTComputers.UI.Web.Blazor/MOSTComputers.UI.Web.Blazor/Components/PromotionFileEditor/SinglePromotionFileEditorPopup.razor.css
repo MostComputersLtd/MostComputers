@@ -86,38 +86,17 @@ p {
     margin: 0px 0px 0.5rem 0px;
 }
 
-.new-file-name-container {
-    width: 100%;
-    margin-bottom: 0.5rem;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-}
-
-.new-file-name-text-container {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-}
-
-.change-file-name-text {
-    margin: 0px 0.5rem 0px 0px;
-}
-
-.new-file-name-input {
-    flex-grow: 1;
-    text-align: end;
-}
-
-.file-name-extension-text {
-    margin: 0px;
-}
-
 .selected-file-text-container {
     width: 100%;
     margin-bottom: 0.5rem;
     display: flex;
+    flex-direction: column;
+}
+
+.selected-file-text-fields-container {
+    display: flex;
     flex-direction: row;
+    align-items: center;
     flex-wrap: wrap;
 }
 

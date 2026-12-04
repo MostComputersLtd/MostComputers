@@ -593,7 +593,7 @@
 
         AuthenticationState authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
 
-        if (user.Id == authState.User.FindFirst(x => x.Type == "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier")?.Value)
+        if (user.Id == authState.User.FindFirst(x => x.Type == ClaimTypes.NameIdentifier)?.Value)
         {
             NavigationManager.NavigateTo($"account/manage/passwordChanged?returnUrl={Uri.EscapeDataString(NavigationManager.BaseUri)}");
         }

@@ -1,11 +1,11 @@
-﻿const downloadAllUri = "api/product/xml/all";
-const downloadAllWithPromotionsUri = "api/product/xml/promotions";
-const downloadAllInCategoryUri = "api/product/xml/categoryId=";
-const downloadAllByManufacturerUri = "api/product/xml/manufacturerId=";
+﻿const downloadAllUri = "/api/product/xml/all";
+const downloadAllWithPromotionsUri = "/api/product/xml/promotions";
+const downloadAllInCategoryUri = "/api/product/xml/categoryId=";
+const downloadAllByManufacturerUri = "/api/product/xml/manufacturerId=";
 
 const downloadWithCurrencyQueryValue = "currency=";
 
-const downloadPromotionGroupXmlUri = "api/promotionGroup/xml/all";
+const downloadPromotionGroupXmlUri = "/api/promotionGroup/xml/all";
 
 const allowedCurrencies = ["EUR", "USD", "BGN"];
 
@@ -19,6 +19,12 @@ const xmlCurrencySelectId = "xmlCurrencySelect";
 const downloadXmlCategorySelectId = "downloadXmlCategorySelect";
 const downloadXmlManufacturerSelectId = "downloadXmlManufacturerSelect";
 
+const downloadAllXmlButtonId = "downloadAllXmlButton";
+const downloadAllInCategoryXmlButtonId = "downloadAllInCategoryXmlButton";
+const downloadAllInManufacturerXmlButtonId = "downloadAllInManufacturerXmlButton";
+const downloadAllWithPromotionsXmlButtonId = "downloadAllWithPromotionsXmlButton";
+const downloadPromotionGroupXmlButtonId = "downloadPromotionGroupXmlButton";
+
 const downloadAllUrlCopyButtonId = "downloadAllUrlCopyButton";
 const downloadAllInCategoryUrlCopyButtonId = "downloadAllInCategoryUrlCopyButton";
 const downloadAllInManufacturerUrlCopyButtonId = "downloadAllInManufacturerUrlCopyButton";
@@ -28,7 +34,48 @@ const downloadPromotionGroupsUrlCopyButtonId = "downloadPromotionGroupsUrlCopyBu
 const loadingClass = "loading";
 const copyUrlButtonCheckedClass = "url-copied";
 
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initEvents);
+}
+else {
+    initEvents();
+}
+
+export function initEvents() {
+
+    const downloadAllXmlButton = document.getElementById(downloadAllXmlButtonId);
+    const downloadAllUrlCopyButton = document.getElementById(downloadAllUrlCopyButtonId);
+
+    const downloadAllInCategoryXmlButton = document.getElementById(downloadAllInCategoryXmlButtonId);
+    const downloadAllInCategoryUrlCopyButton = document.getElementById(downloadAllInCategoryUrlCopyButtonId);
+
+    const downloadAllInManufacturerXmlButton = document.getElementById(downloadAllInManufacturerXmlButtonId);
+    const downloadAllInManufacturerUrlCopyButton = document.getElementById(downloadAllInManufacturerUrlCopyButtonId);
+
+    const downloadAllWithPromotionsXmlButton = document.getElementById(downloadAllWithPromotionsXmlButtonId);
+    const downloadAllWithPromotionsUrlCopyButton = document.getElementById(downloadAllWithPromotionsUrlCopyButtonId);
+
+    const downloadPromotionGroupXmlButton = document.getElementById(downloadPromotionGroupXmlButtonId);
+    const downloadPromotionGroupsUrlCopyButton = document.getElementById(downloadPromotionGroupsUrlCopyButtonId);
+
+    downloadAllXmlButton.addEventListener("click", onDownloadAllXmlButtonClick);
+    downloadAllUrlCopyButton.addEventListener("click", onCopyDownloadAllUrlButtonClick);
+
+    downloadAllInCategoryXmlButton.addEventListener("click", onDownloadXmlForCategoryButtonClick);
+    downloadAllInCategoryUrlCopyButton.addEventListener("click", onCopyDownloadXmlForCategoryUrlButtonClick);
+
+    downloadAllInManufacturerXmlButton.addEventListener("click", onDownloadXmlForManufacturerButtonClick);
+    downloadAllInManufacturerUrlCopyButton.addEventListener("click", onCopyDownloadXmlForManufacturerUrlButtonClick);
+
+    downloadAllWithPromotionsXmlButton.addEventListener("click", onDownloadXmlWithPromotionsButtonClick);
+    downloadAllWithPromotionsUrlCopyButton.addEventListener("click", onCopyDownloadXmlWithPromotionsUrlButtonClick);
+
+    downloadPromotionGroupXmlButton.addEventListener("click", onDownloadPromotionGroupXmlButtonClick);
+    downloadPromotionGroupsUrlCopyButton.addEventListener("click", onCopyDownloadPromotionGroupXmlUrlButtonClick);
+}
+
 async function onDownloadAllXmlButtonClick() {
+
     const selectedCurrency = getSelectedCurrency();
 
     const url = getDownloadAllXmlUrl(selectedCurrency);
@@ -66,19 +113,21 @@ async function onCopyDownloadAllUrlButtonClick() {
 }
 
 function getDownloadAllXmlUrl(selectedCurrency) {
+
     let url;
 
     if (selectedCurrency != null) {
         url = `${downloadAllUri}?${downloadWithCurrencyQueryValue}${selectedCurrency}`;
     }
     else {
-        url = `${downloadAllUri}`;
+        url = downloadAllUri;
     }
 
     return url;
 }
 
 async function onDownloadXmlForCategoryButtonClick() {
+
     const categorySelect = document.getElementById(downloadXmlCategorySelectId);
 
     const selectedCategoryOption = categorySelect.options[categorySelect.selectedIndex];
@@ -98,6 +147,7 @@ async function onDownloadXmlForCategoryButtonClick() {
     let fileName;
 
     if (selectedCategoryName != null && selectedCategoryName != "") {
+
         const sanitizedCategoryName = sanitizeFileName(selectedCategoryName);
 
         fileName = `MOST_XML_${sanitizedCategoryName}_(${fileNameDatePart})`;
@@ -141,6 +191,7 @@ async function onCopyDownloadXmlForCategoryUrlButtonClick() {
 }
 
 function getDownloadCategoryXmlUrl(selectedCategoryId, selectedCurrency) {
+
     let url;
 
     if (selectedCurrency != null) {
@@ -275,7 +326,7 @@ function getDownloadAllWithPromotionsXmlUrl(selectedCurrency) {
         url = `${downloadAllWithPromotionsUri}?${downloadWithCurrencyQueryValue}${selectedCurrency}`;
     }
     else {
-        url = `${downloadAllWithPromotionsUri}`;
+        url = downloadAllWithPromotionsUri;
     }
 
     return url;
@@ -283,7 +334,7 @@ function getDownloadAllWithPromotionsXmlUrl(selectedCurrency) {
 
 async function onDownloadPromotionGroupXmlButtonClick() {
 
-    const url = `${downloadPromotionGroupXmlUri}`;
+    const url = downloadPromotionGroupXmlUri;
 
     const fileNameDatePart = getFileNameDateFormatted();
 
@@ -301,7 +352,7 @@ async function onDownloadPromotionGroupXmlButtonClick() {
 
 async function onCopyDownloadPromotionGroupXmlUrlButtonClick() {
 
-    const uri = `${downloadPromotionGroupXmlUri}`;
+    const uri = downloadPromotionGroupXmlUri;
 
     const success = await tryCopyFullUrlToClipboardFromUri(uri);
 
@@ -319,7 +370,14 @@ async function tryCopyFullUrlToClipboardFromUri(uri) {
 
     const baseUrl = window.location.protocol + "//" + window.location.host;
 
-    const url = `${baseUrl}/${uri}`;
+    let url;
+
+    if (uri.startsWith('/')) {
+        url = `${baseUrl}${uri}`;
+    }
+    else {
+        url = `${baseUrl}/${uri}`;
+    }
 
     return await tryCopyTextToClipboard(url);
 }
@@ -337,6 +395,7 @@ async function tryCopyTextToClipboard(text)
 }
 
 function getSelectedCurrency() {
+
     const xmlCurrencySelect = document.getElementById(xmlCurrencySelectId);
 
     const value = xmlCurrencySelect.value.toUpperCase();
@@ -353,6 +412,7 @@ function getSelectedCurrency() {
 }
 
 function getFileNameDateFormatted() {
+
     const now = new Date();
 
     const year = now.getFullYear();
@@ -368,6 +428,7 @@ function getFileNameDateFormatted() {
 }
 
 function showOrHideAllXmlOptionContainers(shouldBeVisible) {
+
     const page = document.getElementById(downloadXmlPageId);
 
     const loader = document.getElementById(downloadXmlLoaderId);
@@ -392,6 +453,7 @@ function showOrHideAllXmlOptionContainers(shouldBeVisible) {
 }
 
 function sanitizeFileName(name) {
+
     const invalidChars = new Set([
         '<', '>', ':', '"', '/', '\\', '|', '?', '*'
     ]);
@@ -415,6 +477,7 @@ function sanitizeFileName(name) {
 }
 
 async function fetchAndDownloadXmlFile(url, fileName) {
+
     const response = await fetch(url);
 
     if (!response.ok) return false;
@@ -422,23 +485,8 @@ async function fetchAndDownloadXmlFile(url, fileName) {
     return await downloadXmlFile(response, fileName);
 }
 
-async function fetchAndDownloadXmlFileWithBody(url, fileName, requestMethod = "POST", requestBodyAsJson = null) {
-
-    const response = await fetch(url,
-    {
-        method: requestMethod,
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: (requestBodyAsJson == null) ? null : requestBodyAsJson
-    });
-
-    if (!response.ok) return;
-
-    await downloadXmlFile(response, fileName);
-}
-
 async function downloadXmlFile(response, fileName) {
+
     const blob = await response.blob();
 
     const link = document.createElement('a');

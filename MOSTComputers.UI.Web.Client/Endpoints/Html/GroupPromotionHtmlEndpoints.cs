@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Text;
+using Microsoft.AspNetCore.Mvc;
 using MOSTComputers.Models.Product.Models.Promotions.Groups;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
 using MOSTComputers.UI.Web.Client.Endpoints.Images;
@@ -47,9 +48,12 @@ public static class GroupPromotionHtmlEndpoints
             return Results.NoContent();
         }
 
-        httpContext.Response.ContentType = "application/html";
         httpContext.Response.Headers.TryAdd("Content-Disposition", "inline; filename=data.xml");
 
-        return Results.Ok(modifiedPromotionHtml);
+        return Results.Content(
+            modifiedPromotionHtml,
+            "text/html",
+            Encoding.UTF8,
+            StatusCodes.Status200OK);
     }
 }

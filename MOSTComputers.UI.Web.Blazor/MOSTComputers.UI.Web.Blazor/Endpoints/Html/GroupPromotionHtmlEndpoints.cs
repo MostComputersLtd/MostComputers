@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Text;
+using Microsoft.AspNetCore.Mvc;
 using MOSTComputers.Models.Product.Models.Promotions.Groups;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
@@ -26,30 +27,36 @@ public static class GroupPromotionHtmlEndpoints
         [FromServices] IGroupPromotionReadService groupPromotionReadService,
         [FromServices] IGroupPromotionImageFileDataService groupPromotionImageFileDataService)
     {
-        HttpRequest request = httpContext.Request;
+        HttpRequest httpRequest = httpContext.Request;
 
         GroupPromotionContent? groupPromotion = await groupPromotionReadService.GetByIdAsync(promotionId);
 
         if (groupPromotion == null || string.IsNullOrEmpty(groupPromotion.HtmlContent))
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
+
+        string baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}/";
 
         List<GroupPromotionImageFileData> groupPromotionImages = await groupPromotionImageFileDataService.GetAllInPromotionAsync(promotionId);
 
         string? modifiedPromotionHtml = groupPromotionReadService.ChangeLegacyUrlsToNewOnes(
             groupPromotion.HtmlContent,
             groupPromotionImages,
-            promotionImageFile => CombinePathsWithSeparator('/', GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString()));
+            promotionImageFile => CombinePathsWithSeparator(
+                '/', baseUrl, GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString()));
 
         if (modifiedPromotionHtml == null)
         {
             return Results.NoContent();
         }
 
-        httpContext.Response.ContentType = "application/html";
-        httpContext.Response.Headers.TryAdd("Content-Disposition", "inline; filename=data.xml");
+        httpContext.Response.Headers.TryAdd("Content-Disposition", "inline; filename=data.html");
 
-        return Results.Ok(modifiedPromotionHtml);
+        return Results.Content(
+            modifiedPromotionHtml,
+            "text/html",
+            Encoding.UTF8,
+            StatusCodes.Status200OK);
     }
 }

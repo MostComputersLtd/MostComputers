@@ -1,0 +1,23 @@
+@{
+	string activeClass = ItemData.IsActive ? "active-carousel-indicator" : string.Empty;
+	string ariaSelected = ItemData.IsActive ? "selected" : string.Empty;
+}
+
+<button id="carousel-option-@ItemData.Index"
+	class="group-promotions-carousel-indicator @activeClass"
+	role="option"
+	aria-label="Go to slide @(ItemData.Index + 1)"
+	aria-selected="@ariaSelected"
+	onclick="goToMultiItem('@ItemData.CarouselId', @ItemData.Index)"></button>
+
+@code {
+
+	public class PopupIndicatorData
+	{
+		public required string CarouselId { get; set; }
+		public required int Index { get; set; }
+		public required bool IsActive { get; set; }
+	}
+
+	[Parameter, EditorRequired] public required PopupIndicatorData ItemData { get; set; }
+}

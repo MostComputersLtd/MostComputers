@@ -14,6 +14,7 @@ using System.Transactions;
 
 using static MOSTComputers.Services.DataAccess.Products.Utils.TableAndColumnNameUtils;
 using static MOSTComputers.Services.DataAccess.Products.Utils.TableAndColumnNameUtils.GroupPromotionContentsTable;
+using static MOSTComputers.Services.DataAccess.Products.Utils.QueryUtils;
 
 namespace MOSTComputers.Services.DataAccess.Products.DataAccess.Promotions.Groups;
 
@@ -193,11 +194,12 @@ internal sealed class GroupPromotionContentsRepository : IGroupPromotionContents
             groupId = groupId,
         };
 
-        IEnumerable<GroupPromotionContent> promotionGroups = await connection.QueryAsync<GroupPromotionContent>(query, parameters, commandType: CommandType.Text);
+        IEnumerable<GroupPromotionContent> promotionContent
+            = await connection.QueryAsync<GroupPromotionContent>(query, parameters, commandType: CommandType.Text);
 
         suppressedTransactionScope.Complete();
 
-        return promotionGroups.AsList();
+        return promotionContent.AsList();
     }
     
     public async Task<List<GroupPromotionContent>> GetByIdsAsync(IEnumerable<int> ids)
@@ -218,12 +220,21 @@ internal sealed class GroupPromotionContentsRepository : IGroupPromotionContents
             ids = ids,
         };
 
-        IEnumerable<GroupPromotionContent> promotionContent
-            = await connection.QueryAsync<GroupPromotionContent>(query, parameters, commandType: CommandType.Text);
+        List<GroupPromotionContent> promotionContent = await ExecuteListQueryWithParametersInChunksAsync(
+            promotionContentIdsChunk =>
+            {
+                var parameters = new
+                {
+                    ids = promotionContentIdsChunk
+                };
+
+                return connection.QueryAsync<GroupPromotionContent>(query, parameters, commandType: CommandType.Text);
+            },
+            ids.AsList());
 
         suppressedTransactionScope.Complete();
 
-        return promotionContent.AsList();
+        return promotionContent;
     }
 
     public async Task<GroupPromotionContent?> GetByIdAsync(int id)

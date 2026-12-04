@@ -632,8 +632,6 @@ async function openProductDataDialogWithData(productId) {
 
         requestAnimationFrame(function ()
         {
-            resizeHtmlContentInCarousel(productDataDialogCarousel)
-
             startAutoSlide(true, productDataDialogCarouselId);
 
             productDataDialog.addEventListener("close", function () {
@@ -647,6 +645,8 @@ async function openProductDataDialogWithData(productId) {
     }
 
     productDataDialog.showModal();
+
+    resizeHtmlContentInCarousel(productDataDialogCarousel)
 }
 
 function closeProductDataDialog()

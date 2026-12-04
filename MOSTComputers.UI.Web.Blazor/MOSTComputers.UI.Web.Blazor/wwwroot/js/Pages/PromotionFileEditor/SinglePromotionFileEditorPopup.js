@@ -1,3 +1,4 @@
+import * as fetchWithAuthRedirect from "../../Authentication/FetchWithAuthRedirect.js"
 import * as conversionUtils from "../../Common/ConversionUtils.js"
 import * as popup from "../../Primitives/Popup.js"
 import * as validationMessages from "../../Common/Validation/ValidationMessages.js"
@@ -21,10 +22,7 @@ const singlePromotionFileEditorRequiredProductsInputValidationMessagesId = "sing
 
 const singlePromotionFileEditorImageDropZoneId = "singlePromotionFileEditorImageDropZone";
 
-const singlePromotionFileNewFileNameContainerId = "singlePromotionFileNewFileNameContainer";
-const singlePromotionFileNewFileNameInputId = "singlePromotionFileNewFileNameInput";
-const singlePromotionFileNewFileNameExtensionTextId = "singlePromotionFileNewFileNameExtensionText";
-const singlePromotionFileNewFileNameInputValidationMessagesId = "singlePromotionFileNewFileNameInputValidationMessages";
+const singlePromotionFileNewFileExtensionValidationMessagesId = "singlePromotionFileNewFileExtensionValidationMessages";
 
 const singlePromotionFileEditorFileButtonId = "singlePromotionFileEditorFileButton";
 
@@ -44,7 +42,6 @@ const validFromFormFileName = "validFrom";
 const validToFormFileName = "validTo";
 const descriptionFormFileName = "description";
 const relatedProductsStringFormFileName = "relatedProducts";
-const preferredFileNameFormFileName = "preferredFileName";
 const selectedFileFormFileName = "selectedFile";
 
 const propertyNamesToValidationMessagesContainerIdsMap = new Map([
@@ -52,7 +49,7 @@ const propertyNamesToValidationMessagesContainerIdsMap = new Map([
     ["ValidTo", singlePromotionFileEditorValidToInputValidationMessagesId],
     ["Description", singlePromotionFileEditorDescriptionInputValidationMessagesId],
     ["RelatedProductsString", singlePromotionFileEditorRequiredProductsInputValidationMessagesId],
-    ["NewFileData.FileName", singlePromotionFileNewFileNameInputValidationMessagesId],
+    ["NewFileData.FileExtension", singlePromotionFileNewFileExtensionValidationMessagesId],
 ]);
 
 let selectedFile = null;
@@ -109,7 +106,6 @@ export function getCurrentData() {
     const singlePromotionFileEditorValidToInput = document.getElementById(singlePromotionFileEditorValidToInputId);
     const singlePromotionFileEditorDescriptionInput = document.getElementById(singlePromotionFileEditorDescriptionInputId);
     const singlePromotionFileEditorRequiredProductsInput = document.getElementById(singlePromotionFileEditorRequiredProductsInputId);
-    const singlePromotionFileNewFileNameInput = document.getElementById(singlePromotionFileNewFileNameInputId);
 
     let id = null;
 
@@ -124,7 +120,6 @@ export function getCurrentData() {
     const validTo = singlePromotionFileEditorValidToInput.value;
     const description = singlePromotionFileEditorDescriptionInput.value;
     const relatedProductsString = singlePromotionFileEditorRequiredProductsInput.value;
-    const preferredFileName = singlePromotionFileNewFileNameInput.value;
 
     const data = new FormData();
 
@@ -138,7 +133,6 @@ export function getCurrentData() {
     data.append(validToFormFileName, validTo);
     data.append(descriptionFormFileName, description);
     data.append(relatedProductsStringFormFileName, relatedProductsString);
-    data.append(preferredFileNameFormFileName, preferredFileName);
     data.append(selectedFileFormFileName, selectedFile);
 
     return data;
@@ -254,34 +248,6 @@ async function onFileInputChangeAsync(e) {
         return;
     }
 
-    const singlePromotionFileNewFileNameInput = document.getElementById(singlePromotionFileNewFileNameInputId);
-
-    const fileExtensionIndex = file.name.lastIndexOf('.');
-
-    const fileNameExtension = file.name.substring(fileExtensionIndex);
-
-    let shouldReplaceNewFileNameInput = !singlePromotionFileNewFileNameInput.value;
-
-    if (!shouldReplaceNewFileNameInput && selectedFile && selectedFile.name) {
-
-        const selectedFileExtensionIndex = selectedFile.name.lastIndexOf('.');
-        const selectedFileNameWithoutExtension = selectedFile.name.substring(0, selectedFileExtensionIndex);
-
-        const singlePromotionFileEditorHiddenIdInput = document.getElementById(singlePromotionFileEditorHiddenIdInputId);
-
-        if (!singlePromotionFileEditorHiddenIdInput) {
-
-            shouldReplaceNewFileNameInput = singlePromotionFileNewFileNameInput.value === selectedFileNameWithoutExtension;
-        }
-    }
-
-    if (shouldReplaceNewFileNameInput) {
-
-        const fileNameWithoutExtension = file.name.substring(0, fileExtensionIndex);
-
-        singlePromotionFileNewFileNameInput.value = fileNameWithoutExtension;
-    }
-
     if (selectedFileObjectUrl) {
 
         URL.revokeObjectURL(selectedFileObjectUrl);
@@ -290,14 +256,9 @@ async function onFileInputChangeAsync(e) {
     selectedFile = file;
     selectedFileObjectUrl = URL.createObjectURL(file);
 
-    const singlePromotionFileNewFileNameContainer = document.getElementById(singlePromotionFileNewFileNameContainerId);
-    const singlePromotionFileNewFileNameExtensionText = document.getElementById(singlePromotionFileNewFileNameExtensionTextId);
     const singlePromotionFileEditorSelectedFileTextContainer = document.getElementById(singlePromotionFileEditorSelectedFileTextContainerId);
     const singlePromotionFileEditorSelectedFileText = document.getElementById(singlePromotionFileEditorSelectedFileTextId);
     const singlePromotionFileEditorSelectedFileDisplayContainer = document.getElementById(singlePromotionFileEditorSelectedFileDisplayContainerId);
-
-    singlePromotionFileNewFileNameContainer.classList.add(hiddenUntilIsVisibleClass);
-    singlePromotionFileNewFileNameExtensionText.textContent = fileNameExtension;
 
     singlePromotionFileEditorSelectedFileTextContainer.classList.add(hiddenUntilIsVisibleClass);
     singlePromotionFileEditorSelectedFileText.textContent = file.name;
@@ -311,10 +272,14 @@ async function onFileInputChangeAsync(e) {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "Accept": "text/html"
+            "Accept": "text/html, application/problem+json"
         },
         body: JSON.stringify(fileComponentBody)
     });
+
+    const didNotRedirect = fetchWithAuthRedirect.handleAuthRedirect(response);
+
+    if (!didNotRedirect) return;
 
     if (fileComponentResponse.ok) {
 

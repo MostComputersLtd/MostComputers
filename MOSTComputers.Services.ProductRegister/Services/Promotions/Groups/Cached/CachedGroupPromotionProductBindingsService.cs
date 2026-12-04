@@ -26,6 +26,45 @@ internal sealed class CachedGroupPromotionProductBindingsService : IGroupPromoti
             async (cancellationToken) => await _groupPromotionContentsToProductsService.GetAllAsync());
     }
 
+    public async Task<Dictionary<int, List<int>>> GetAllProductIdsBoundToPromotionsAsync(IEnumerable<int> promotionIds)
+    {
+        if (!promotionIds.Any()) return new Dictionary<int, List<int>>();
+
+        IEnumerable<int> distinctPromotionIds = promotionIds.Distinct();
+
+        Dictionary<int, List<int>> cachedProductIds = new();
+
+        List<int> missingPromotionIds = new();
+
+        foreach (int promotionId in distinctPromotionIds)
+        {
+            MaybeValue<List<int>> cached = await _fusionCache.TryGetAsync<List<int>>(GetAllForGroupPromotionKey(promotionId));
+
+            if (cached.HasValue && cached.Value.Count > 0)
+            {
+                cachedProductIds.Add(promotionId, cached.Value);
+            }
+            else
+            {
+                missingPromotionIds.Add(promotionId);
+            }
+        }
+
+        if (missingPromotionIds.Count == 0) return cachedProductIds;
+
+        Dictionary<int, List<int>> results
+            = await _groupPromotionContentsToProductsService.GetAllProductIdsBoundToPromotionsAsync(missingPromotionIds);
+
+        foreach (KeyValuePair<int, List<int>> kvp in results)
+        {
+            await _fusionCache.SetAsync(GetAllForGroupPromotionKey(kvp.Key), kvp.Value);
+
+            cachedProductIds.Add(kvp.Key, kvp.Value);
+        }
+
+        return cachedProductIds;
+    }
+
     public async Task<List<int>> GetAllProductIdsBoundToPromotionAsync(int promotionId)
     {
         if (promotionId <= 0) return new();

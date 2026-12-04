@@ -3,13 +3,13 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.OpenApi;
 using MOSTComputers.Services.DataAccess.Documents.DataAccess.Contracts;
 using MOSTComputers.Services.DataAccess.Documents.Models;
 using MOSTComputers.Services.DataAccess.Documents.Models.Requests.Invoice;
 using MOSTComputers.Services.HTMLAndXMLDataOperations.Models.Xml.New.Documents.InvoiceData;
 using MOSTComputers.UI.Web.Blazor.Services.Xml.Contracts;
 using MOSTComputers.UI.Web.Blazor.Utils;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 using static OpenIddict.Abstractions.OpenIddictConstants;
 
@@ -69,7 +69,7 @@ internal static class InvoiceXmlDataEndpoints
 
     [ProducesResponseType<InvoiceXmlFullData>(200, "application/xml", Description = "The XML data for the specified invoice.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access the invoice.")]
-    [ProducesResponseType(404, Description = "The specified invoice does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "The specified invoice does not exist.")]
     private static async Task<IResult> GetXmlForInvoiceAsync(
         [FromRoute(Name = "invoiceId")]
         [Description("The ID of the invoice.")]
@@ -82,16 +82,17 @@ internal static class InvoiceXmlDataEndpoints
     {
         Invoice? invoice = await invoiceRepository.GetInvoiceByIdAsync(invoiceId);
 
-        if (invoice == null) return Results.NotFound();
-
-        Console.WriteLine($"INVOICE ITEM COUNT FROM REPO: {invoice.InvoiceItems?.Count ?? 0}");
+        if (invoice == null)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
 
         return await GetXmlForInvoiceInternalAsync(httpContext, authorizationService, invoiceToXmlService, firmDataRepository, invoice);
     }
 
     [ProducesResponseType<InvoiceXmlFullData>(200, "application/xml", Description = "The XML data for the specified invoice.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access the invoice.")]
-    [ProducesResponseType(404, Description = "The specified invoice does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "The specified invoice does not exist.")]
     private static async Task<IResult> GetXmlForInvoiceByNumberAsync(
         [FromRoute(Name = "invoiceNumber")]
         [Description("The Number of the invoice.")]
@@ -104,7 +105,10 @@ internal static class InvoiceXmlDataEndpoints
     {
         Invoice? invoice = await invoiceRepository.GetInvoiceByNumberWithoutPrefixAsync(invoiceNumber);
 
-        if (invoice == null) return Results.NotFound();
+        if (invoice == null)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
 
         return await GetXmlForInvoiceInternalAsync(httpContext, authorizationService, invoiceToXmlService, firmDataRepository, invoice);
     }
@@ -145,10 +149,12 @@ internal static class InvoiceXmlDataEndpoints
 
     [ProducesResponseType<InvoiceXmlFullData>(200, "application/xml",
         Description = "The XML data for the recent invoices.")]
-    [ProducesResponseType(400, Description = "The start time is missing or is more than one week in the past.")]
+    [ProducesResponseType<ProblemDetails>(400, DefaultProblemDetailsContentType,
+        Description = "The start time is missing or is more than one week in the past.")]
     [ProducesResponseType(403,
         Description = "The authenticated user is not authorized to access one or more invoices.")]
-    [ProducesResponseType(404, Description = "No invoices exist in the specified time period.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "No invoices exist in the specified time period.")]
     private static async Task<IResult> GetXmlForRecentInvoicesAsync(
         [FromQuery(Name = "startTime")]
         [Description("The start date and time from which to retrieve recent invoices.")]
@@ -163,7 +169,9 @@ internal static class InvoiceXmlDataEndpoints
 
         if (startTime == null || startTime < maxStartTime)
         {
-            return Results.BadRequest("Provide a valid start time");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Provide a valid start time");
         }
 
         int? clientId = GetClientIdFromRequest(httpContext.User);
@@ -220,7 +228,7 @@ internal static class InvoiceXmlDataEndpoints
     [ProducesResponseType<InvoiceXmlFullData>(200, "application/xml",
         Description = "The XML data for the specified invoices.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access one or more invoices.")]
-    [ProducesResponseType(404, Description = "None of the specified invoices exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "None of the specified invoices exist.")]
     private static async Task<IResult> GetXmlForInvoicesAsync(
         [FromBody]
         [Description("The IDs of the invoices to retrieve.")]
@@ -245,7 +253,10 @@ internal static class InvoiceXmlDataEndpoints
         IFirmDataRepository firmDataRepository,
         List<Invoice> invoices)
     {
-        if (invoices.Count == 0) return Results.NotFound();
+        if (invoices.Count == 0)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
 
         foreach (Invoice invoice in invoices)
         {

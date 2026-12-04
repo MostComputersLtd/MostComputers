@@ -19,7 +19,7 @@
     <meta name="keywords" content="MOST Computers, МОСТ Компютърс, компютри, компоненти, лаптопи, сървъри, принтери, консумативи, цени" />
     <meta name="robots" content="INDEX,FOLLOW">
 
-    <script src="@Assets[_pageScriptUrl]"></script>
+    <script type="module" src="@Assets[_pageScriptUrl]"></script>
 </HeadContent>
 
 <div id="downloadXmlPage" class="download-xml-page">
@@ -44,25 +44,13 @@
 
     <div name="downloadXmlOptionContainer" class="download-xml-option-container">
 
-        <button id="downloadXmlButton" class="btn btn-secondary me-2" onclick="onDownloadAllXmlButtonClick()">
+        <button id="downloadAllXmlButton" class="btn btn-secondary me-2">
             Download XML
         </button>
 
-        <button id="downloadAllUrlCopyButton"
-            class="copy-url-button"
-            onclick="onCopyDownloadAllUrlButtonClick()">
+        <button id="downloadAllUrlCopyButton" class="copy-url-button">
 
             <p class="copy-url-button-text">Copy Url</p>
-
-            @* <svg class="copy-url-button-checkmark"
-                viewBox="0 0 24 24">
-                <path d="M4 12 L10 18 L20 6"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"/>
-            </svg> *@
 
             <CopyConfirmationCheckmarkIcon Classes="copy-url-button-checkmark" />
         </button>
@@ -78,13 +66,11 @@
             }
         </select>
 
-        <button class="btn btn-secondary me-2" onclick="onDownloadXmlForCategoryButtonClick()">
+        <button id="downloadAllInCategoryXmlButton" class="btn btn-secondary me-2">
             Download XML from category
         </button>
 
-        <button id="downloadAllInCategoryUrlCopyButton"
-            class="copy-url-button"
-            onclick="onCopyDownloadXmlForCategoryUrlButtonClick()">
+        <button id="downloadAllInCategoryUrlCopyButton" class="copy-url-button">
 
             <p class="copy-url-button-text">Copy Url</p>
 
@@ -102,13 +88,11 @@
             }
         </select>
 
-        <button class="btn btn-secondary me-2" onclick="onDownloadXmlForManufacturerButtonClick()">
+        <button id="downloadAllInManufacturerXmlButton" class="btn btn-secondary me-2">
             Download XML with manufacturer
         </button>
 
-        <button id="downloadAllInManufacturerUrlCopyButton"
-            class="copy-url-button"
-            onclick="onCopyDownloadXmlForManufacturerUrlButtonClick()">
+        <button id="downloadAllInManufacturerUrlCopyButton" class="copy-url-button">
 
             <p class="copy-url-button-text">Copy Url</p>
     
@@ -118,13 +102,11 @@
 
     <div name="downloadXmlOptionContainer" class="download-xml-option-container">
 
-        <button class="btn btn-secondary me-2" onclick="onDownloadXmlWithPromotionsButtonClick()">
+        <button id="downloadAllWithPromotionsXmlButton" class="btn btn-secondary me-2">
             Download XML for products with promotions
         </button>
 
-        <button id="downloadAllWithPromotionsUrlCopyButton"
-            class="copy-url-button"
-            onclick="onCopyDownloadXmlWithPromotionsUrlButtonClick()">
+        <button id="downloadAllWithPromotionsUrlCopyButton" class="copy-url-button">
 
             <p class="copy-url-button-text">Copy Url</p>
 
@@ -134,13 +116,11 @@
 
     <div name="downloadXmlOptionContainer" class="download-xml-option-container">
 
-        <button class="btn btn-secondary me-2" onclick="onDownloadPromotionGroupXmlButtonClick()">
+        <button id="downloadPromotionGroupXmlButton" class="btn btn-secondary me-2">
             Download promo group XML
         </button>
 
-        <button id="downloadPromotionGroupsUrlCopyButton"
-            class="copy-url-button"
-            onclick="onCopyDownloadPromotionGroupXmlUrlButtonClick()">
+        <button id="downloadPromotionGroupsUrlCopyButton" class="copy-url-button">
 
             <p class="copy-url-button-text">Copy Url</p>
 
@@ -158,17 +138,6 @@
 @code {
 
     private const string _pageScriptUrl = "js/Pages/DownloadXml.js";
-
-    private const string _downloadAllUri = $"api/product/xml/all";
-    private const string _downloadAllWithPromotionsUri = $"api/product/xml/promotions";
-    private const string _downloadAllInCategoryUri = $"api/product/xml/categoryId=";
-    private const string _downloadAllByManufacturerUri = $"api/product/xml/manufacturerId=";
-
-    private const string _downloadWithCurrencyQueryValue = $"?currency=";
-
-    private const string _downloadPromotionGroupXmlUri = $"api/promotionGroup/xml/all";
-
-    private const string _timeFormatInFileNames = "yyyy_MM_dd_HH:mm:ss";
 
     private readonly List<string> _currencySelectOptions = ["Base currency", "EUR", "USD", "BGN"];
 

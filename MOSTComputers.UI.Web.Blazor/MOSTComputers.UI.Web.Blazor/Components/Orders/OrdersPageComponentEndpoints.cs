@@ -25,15 +25,12 @@ internal static class OrdersPageComponentEndpoints
 
     public static IEndpointConventionBuilder MapOrdersPageComponentEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupRoute);
-
-        endpointGroup.MapGet("/order/{orderId:int?}", GetOrderAsync)
+        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupRoute)
             .RequireAuthorization(Policies.ReadOrderPageComponents)
             .DisableCookieRedirect();
 
-        endpointGroup.MapPost("/search", GetSearchResultsAsync)
-            .RequireAuthorization(Policies.ReadOrderPageComponents)
-            .DisableCookieRedirect();
+        endpointGroup.MapGet("/order/{orderId:int?}", GetOrderAsync);
+        endpointGroup.MapPost("/search", GetSearchResultsAsync);
 
         return endpointGroup;
     }
@@ -61,7 +58,7 @@ internal static class OrdersPageComponentEndpoints
         {
             if (!isAdmin && ordersSearchRequest.ClientId == null)
             {
-                return Results.NotFound();
+                return Results.Problem(statusCode: StatusCodes.Status404NotFound);
             }
 
             clientId = ordersSearchRequest.ClientId;
@@ -73,14 +70,14 @@ internal static class OrdersPageComponentEndpoints
             if (customerBIDAsString == null
                 || !int.TryParse(customerBIDAsString, out int customerBIDParsed))
             {
-                return Results.Forbid();
+                return Results.Problem(statusCode: StatusCodes.Status403Forbidden);
             }
 
             clientId = customerBIDParsed;
         }
         else
         {
-            return Results.Forbid();
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden);
         }
 
         string? searchByNameString = ordersSearchRequest.UserInputString;
@@ -115,8 +112,6 @@ internal static class OrdersPageComponentEndpoints
         };
 
         List<Order> orders = await ordersService.GetAllMatchingAsync(orderSearchRequestInner);
-
-        httpContext.Response.ContentType = "application/html";
 
         List<OrderSearchResults.OrderDisplayData> orderDatas = new();
 
@@ -215,14 +210,14 @@ internal static class OrdersPageComponentEndpoints
     {
         if (orderId == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
         }
 
         Order? order = await ordersService.GetByIdAsync(orderId.Value);
 
         if (order == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(
@@ -230,7 +225,7 @@ internal static class OrdersPageComponentEndpoints
 
         if (!authorizationResult.Succeeded)
         {
-            return Results.Forbid();
+            return Results.Problem(statusCode: StatusCodes.Status403Forbidden);
         }
 
         OrderDisplay.OrderDisplayData orderDisplayData = new()
@@ -265,7 +260,7 @@ internal static class OrdersPageComponentEndpoints
 
             if (product == null)
             {
-                return Results.StatusCode(500);
+                return Results.Problem(statusCode: StatusCodes.Status500InternalServerError);
             }
 
             OrderDisplay.OrderItemDisplayData orderItemDisplayData = new()

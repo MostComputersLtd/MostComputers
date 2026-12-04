@@ -73,7 +73,7 @@
 
     DateTime? promotionExpireDate = productData.Product.AlertExpireDate;
 
-    bool isShowingImages = ShowImages && productData.ImageUrls is not null && productData.ImageUrls.Count > 0;
+    bool isShowingImages = ShowImages && productData.Images is not null && productData.Images.Count > 0;
 
     int rowspanOfPromoColumn = isShowingImages ? 2 : 1;
     int colspanOfColumnBeforeImageColumn = isShowingImages ? 3 : 4;
@@ -327,25 +327,39 @@
         <td colspan="6">
             <div class="product-list-item-images-container">
 
-                @if (productData.ImageUrls != null && productData.ImageUrls.Count > 0)
+                @if (productData.Images != null && productData.Images.Count > 0)
                 {
-                    @for (int j = 0; j < productData.ImageUrls!.Count; j++)
+                    @for (int j = 0; j < productData.Images.Count; j++)
                     {
-                        string imageUrl = productData.ImageUrls[j];
+                        ImageData image = productData.Images[j];
 
-                        if (isShowingImages)
-                        {
-                            <img src="@imageUrl" 
-                                data-src="@imageUrl"
-                                alt="Product Image @j"
-                                class="product-list-item-image" />
-                        }
-                        else
-                        {
-                            <img data-src="@imageUrl"
-                                alt="Product Image @j"
-                                class="product-list-item-image" />
-                        }
+                        string imageUrl = image.ImageUrl;
+
+                        <div class="product-list-item-image-container">
+
+                            @if (isShowingImages)
+                            {
+                                <img src="@imageUrl" 
+                                    data-src="@imageUrl"
+                                    alt="Product Image @j"
+                                    class="product-list-item-image" /> 
+                            }
+                            else
+                            {
+                                <img data-src="@imageUrl"
+                                    alt="Product Image @j"
+                                    class="product-list-item-image" />
+                            }
+
+                            @if (image.PromotionId != null)
+                            {
+                                <button name="productListItemOpenPromotionRelatedProductsPopupButton"
+                                    class="btn btn-secondary open-group-promotion-related-products-popup-button"
+                                    data-related-group-promotion-id="@image.PromotionId">
+                                    Related products
+                                </button>
+                            }
+                        </div>
                     }
                 }
             </div>

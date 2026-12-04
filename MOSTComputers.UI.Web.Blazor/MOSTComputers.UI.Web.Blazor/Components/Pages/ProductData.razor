@@ -15,6 +15,7 @@
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
 @using MOSTComputers.Services.SearchStringOrigin.Models
 @using MOSTComputers.Services.SearchStringOrigin.Services.Contracts
+@using MOSTComputers.UI.Web.Blazor.Endpoints.Html
 @using MOSTComputers.UI.Web.Blazor.Endpoints.Images
 @using Microsoft.AspNetCore.WebUtilities
 @using OneOf
@@ -89,7 +90,6 @@
 
 <MOSTComputers.UI.Web.Blazor.Components.Product.ProductData
     BaseProductPagePath="@NavigationManager.BaseUri"
-    UseNewModuleScriptLogic="true"
     ShowProductIdData="true"
     Product="Product"
     PriceData="ProductPriceData"
@@ -217,16 +217,21 @@
 
                 if (string.IsNullOrEmpty(modifiedPromotionHtmlContent)) continue;
 
+                string promotionHtmlUrl = '/' + CombinePathsWithSeparator(
+                    '/', GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
+
                 Components.Product.ProductData.ProductRelatedGroupPromotionDisplayData productPromotionDisplayData = new()
                 {
+                    PromotionId = groupPromotionContent.Id,
                     HtmlContent = modifiedPromotionHtmlContent,
+                    HtmlContentUrl = promotionHtmlUrl,
                 };
 
                 ProductRelatedGroupPromotions.Add(productPromotionDisplayData);
             }
         }
 
-        List<Promotion> productPromotions = await PromotionService.GetAllForProductAsync(ProductId.Value);
+        List<Promotion> productPromotions = await PromotionService.GetAllActiveForProductAsync(ProductId.Value);
 
         ProductPromotions = productPromotions.Where(x =>
         {

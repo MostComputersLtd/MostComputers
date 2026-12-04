@@ -83,14 +83,19 @@ public class ApplicationDataSyncService
 
             if (indexOfDotInBadFormattedContentType > 0)
             {
-                fileExtension = image.ContentType[indexOfDotInBadFormattedContentType..];
-                contentType = image.ContentType.Remove(indexOfDotInBadFormattedContentType, 1);
+                fileExtension = image.ContentType[indexOfDotInBadFormattedContentType..].ToLower();
+                contentType = image.ContentType.Remove(indexOfDotInBadFormattedContentType, 1).ToLower();
             }
 
 			if (string.IsNullOrEmpty(fileExtension)
-                || string.IsNullOrEmpty(fileExtension))
+                || string.IsNullOrEmpty(contentType))
             {
                 continue;
+            }
+
+            if (contentType == "image/jpg")
+            {
+                contentType = "image/jpeg";
             }
 
 			string fileName = image.Id.ToString() + fileExtension;

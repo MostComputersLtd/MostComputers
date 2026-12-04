@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.OpenApi;
 using MOSTComputers.Models.Product.Models.ProductImages;
 using MOSTComputers.Services.ProductRegister.Services.ProductImages.Contracts;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 using static MOSTComputers.Utils.Files.ContentTypeUtils;
 
@@ -57,7 +58,7 @@ public static class ProductImageDataEndpoints
         return endpointGroup;
     }
 
-    [ProducesResponseType(404, Description = "The specified product image does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "The specified product image does not exist.")]
     private static async Task<IResult> GetProductImageAsync(
         [FromRoute(Name = "imageId")]
         [Description("The ID of the product image.")]
@@ -68,7 +69,9 @@ public static class ProductImageDataEndpoints
 
         if (productImage is null)
         {
-            return Results.NotFound(imageId);
+            return Results.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                detail: $"Image with id {imageId} was not found");
         }
 
         string? contentType = productImage.ImageContentType;

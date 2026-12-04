@@ -102,40 +102,20 @@
 
                         <div class="file-names-container">
 
-                            @{
-                                string? currentFileName = _promotionFileEditData.FileName;
-                                string visibleClass = currentFileName != null ? "element-show" : string.Empty;
-                            }
-
-                            <div id="singlePromotionFileNewFileNameContainer"
-                                class="new-file-name-container hidden-until-any-file @visibleClass">
-
-                                <div class="new-file-name-text-container">
-                                    <p class="change-file-name-text">Change file name:</p>
-
-                                    <input id="singlePromotionFileNewFileNameInput" type="text"
-                                        class="new-file-name-input"
-                                        placeholder="New file name"
-                                        aria-label="New file name" />
-
-                                    <p id="singlePromotionFileNewFileNameExtensionText" class="file-name-extension-text">
-                                        @Path.GetExtension(currentFileName)
-                                    </p>
-                                </div>
-
-                                <ValidationMessages id="singlePromotionFileNewFileNameInputValidationMessages" RenderEvenIfNull="true" />
-                            </div>
-
                             <button id="singlePromotionFileEditorFileButton" class="btn btn-secondary mb-2">
                                 Select file
                             </button>
 
                             <div id="singlePromotionFileEditorSelectedFileTextContainer"
                                 class="selected-file-text-container hidden-until-selected-file">
-                                <p class="selected-file-announcement-text">Selected File:&nbsp;</p>
+                                <div class="selected-file-text-fields-container">
+                                    <p class="selected-file-announcement-text">Selected File:&nbsp;</p>
 
-                                <p id="singlePromotionFileEditorSelectedFileText" class="selected-file-text">
-                                </p>
+                                    <p id="singlePromotionFileEditorSelectedFileText" class="selected-file-text">
+                                    </p>
+                                </div>
+
+                                <ValidationMessages id="singlePromotionFileNewFileExtensionValidationMessages" RenderEvenIfNull="true" />
                             </div>
 
                             <input id="singlePromotionFileEditorFileInput" type="file" accept="*" class="display-none" />

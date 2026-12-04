@@ -6,6 +6,7 @@ using MOSTComputers.Services.DataAccess.Documents.Models;
 using MOSTComputers.Services.DataAccess.Documents.Models.Requests.WarrantyCard;
 using MOSTComputers.Services.HTMLAndXMLDataOperations.Models.Xml.New.Documents.WarrantyCardData;
 using MOSTComputers.UI.Web.Blazor.Services.Xml.Contracts;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Xml;
@@ -55,7 +56,8 @@ internal static class WarrantyCardXmlDataEndpoints
     [ProducesResponseType<WarrantyCardXmlFullData>(200, "application/xml",
         Description = "The XML data for the specified warranty card.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access the warranty card.")]
-    [ProducesResponseType(404, Description = "The specified warranty card does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified warranty card does not exist.")]
     private static async Task<IResult> GetXmlForWarrantyCardAsync(
         [FromRoute(Name = "warrantyCardOrderId")]
         [Description("The ID of the warranty card to retrieve.")]
@@ -67,7 +69,7 @@ internal static class WarrantyCardXmlDataEndpoints
     {
         WarrantyCard? warrantyCard = await warrantyCardRepository.GetWarrantyCardByOrderIdAsync(warrantyCardOrderId);
 
-        if (warrantyCard == null) return Results.NotFound();
+        if (warrantyCard == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(
             httpContext.User, warrantyCard, Policies.ReadWarrantyCardResource);
@@ -89,10 +91,12 @@ internal static class WarrantyCardXmlDataEndpoints
 
     [ProducesResponseType<WarrantyCardXmlFullData>(200, "application/xml",
         Description = "The XML data for the recent warranty cards.")]
-    [ProducesResponseType(400, Description = "The start time is missing or is more than one week in the past.")]
+    [ProducesResponseType<ProblemDetails>(400, DefaultProblemDetailsContentType,
+        Description = "The start time is missing or is more than one week in the past.")]
     [ProducesResponseType(403,
         Description = "The authenticated user is not authorized to access one or more warranty cards.")]
-    [ProducesResponseType(404, Description = "No warranty cards exist in the specified time period.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "No warranty cards exist in the specified time period.")]
     private static async Task<IResult> GetXmlForRecentWarrantyCardsAsync(
         [FromQuery(Name = "startTime")]
         [Description("The start date and time from which to retrieve recent warranty cards.")]
@@ -106,7 +110,9 @@ internal static class WarrantyCardXmlDataEndpoints
 
         if (startTime == null || startTime < maxStartTime)
         {
-            return Results.BadRequest("Provide a valid start time");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Provide a valid start time");
         }
 
         int? clientId = InvoiceXmlDataEndpoints.GetClientIdFromRequest(httpContext.User);
@@ -135,7 +141,7 @@ internal static class WarrantyCardXmlDataEndpoints
 
         List<WarrantyCard> warrantyCards = await warrantyCardRepository.GetAllMatchingAsync(warrantyCardSearchRequest);
 
-        if (warrantyCards.Count == 0) return Results.NotFound();
+        if (warrantyCards.Count == 0) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         foreach (WarrantyCard warrantyCard in warrantyCards)
         {
@@ -160,7 +166,8 @@ internal static class WarrantyCardXmlDataEndpoints
         Description = "The XML data for the specified warranty cards.")]
     [ProducesResponseType(403,
         Description = "The authenticated user is not authorized to access one or more warranty cards.")]
-    [ProducesResponseType(404, Description = "None of the specified warranty cards exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "None of the specified warranty cards exist.")]
     private static async Task<IResult> GetXmlForWarrantyCardsAsync(
         [FromBody]
         [Description("The IDs of the warranty cards to retrieve.")]
@@ -172,7 +179,7 @@ internal static class WarrantyCardXmlDataEndpoints
     {
         List<WarrantyCard> warrantyCards = await warrantyCardRepository.GetWarrantyCardByOrderIdsAsync(warrantyCardOrderIds);
 
-        if (warrantyCards.Count == 0) return Results.NotFound();
+        if (warrantyCards.Count == 0) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         foreach (WarrantyCard warrantyCard in warrantyCards)
         {

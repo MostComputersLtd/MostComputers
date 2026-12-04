@@ -6,6 +6,7 @@ using MOSTComputers.Services.DataAccess.Documents.DataAccess.Contracts;
 using MOSTComputers.Services.DataAccess.Documents.Models;
 using MOSTComputers.Services.PDF.Models.WarrantyCards;
 using MOSTComputers.Services.PDF.Services.Contracts;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Documents;
@@ -63,7 +64,8 @@ public static class PdfWarrantyCardDataWithoutPricesEndpoints
 
     [ProducesResponseType(403,
         Description = "The authenticated user is not authorized to access the warranty card.")]
-    [ProducesResponseType(404, Description = "The specified warranty card does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified warranty card does not exist.")]
     private static async Task<IResult> GetWarrantyCardPdfFromOrderIdAsync(
         HttpContext httpContext,
         [FromRoute(Name = "warrantyCardOrderId")]
@@ -78,19 +80,20 @@ public static class PdfWarrantyCardDataWithoutPricesEndpoints
 
         if (warrantyCard is null)
         {
-            return Results.NotFound($"Warranty card with id {warrantyCardOrderId} was not found.");
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound,
+                detail: $"Warranty card with id {warrantyCardOrderId} was not found.");
         }
 
         AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(
             httpContext.User, warrantyCard, Policies.ReadWarrantyCardResource);
 
-        WarrantyCardWithoutPricesData warrantyCardDataWithoutPrices
-            = pdfWarrantyCardDataService.GetWarrantyCardDataWithoutPrices(warrantyCard);
-
         if (!authorizationResult.Succeeded)
         {
             return Results.Forbid();
         }
+
+        WarrantyCardWithoutPricesData warrantyCardDataWithoutPrices
+            = pdfWarrantyCardDataService.GetWarrantyCardDataWithoutPrices(warrantyCard);
 
         Stream fileStream = await pdfWarrantyCardWithoutPricesFileGeneratorService.CreateWarrantyCardPdfAndGetStreamAsync(
             warrantyCardDataWithoutPrices);

@@ -308,7 +308,7 @@ export async function waitForAllImagesInContainerToDecode(container) {
 
     const images = [...container.querySelectorAll('img')];
 
-    waitForAllImagesToDecode(images);
+    await waitForAllImagesToDecode(images);
 }
 
 export async function waitForAllImagesToDecode(images) {

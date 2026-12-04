@@ -17,6 +17,8 @@ async function onStartOfPage() {
     const productDataDialogCarousel = document.querySelector(`[name='${carouselModule.carouselName}']`);
 
     await productData.initEventsAndCarousel(productDataDialogCarousel);
+
+    await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
 
 function handleVisibilityChange() {

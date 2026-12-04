@@ -137,7 +137,7 @@ internal sealed class ProductImageFileDataRepository : IProductImageFileDataRepo
         return data;
     }
 
-    public async Task<ProductImageFileData?> GetByFileNameAsync(string fileName)
+    public async Task<ProductImageFileData?> GetByFilenameAsync(string fileName)
     {
         const string getAllForProductQuery =
             $"""

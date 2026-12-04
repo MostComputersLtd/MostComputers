@@ -7,6 +7,7 @@ namespace MOSTComputers.UI.Web.Blazor.Endpoints;
 internal static class EndpointErrorHandlingCommonElements
 {
     internal const string GenericErrorDetail = "An error has occured";
+    internal const string DefaultProblemDetailsContentType = "application/problem+json";
 
     private static readonly Dictionary<string, string[]> _errorAdditionalDataPerErrorCodeDictionary = new()
     {

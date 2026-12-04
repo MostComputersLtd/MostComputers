@@ -77,6 +77,59 @@ internal sealed class GroupPromotionContentsToProductsRepository : IGroupPromoti
         return promotionIdsForProducts;
     }
 
+    public async Task<Dictionary<int, List<int>>> GetAllProductIdsBoundToPromotionsAsync(IEnumerable<int> promotionIds)
+    {
+        const string query =
+            $"""
+            SELECT {ProductIdColumnName} AS ProductId, {PromotionIdColumnName} AS PromotionId
+            FROM {GroupPromotionContentsToProductsTableName} WITH (NOLOCK)
+            WHERE {PromotionIdColumnName} IN @promotionIds
+            ORDER BY {PromotionIdColumnName}, {ProductIdColumnName};
+            """;
+
+        var parameters = new
+        {
+            promotionIds = promotionIds,
+        };
+
+        using SqlConnection connection = new(_connectionStringProvider.ConnectionString);
+
+        IEnumerable<PromotionContentsToProductsBinding> promotionContentsToProductBindings
+            = await connection.QueryAsync<PromotionContentsToProductsBinding>(query, parameters, commandType: CommandType.Text);
+
+        Dictionary<int, List<int>> productIdsForPromotions = new();
+
+        int? currentPromotionId = null;
+
+        List<int> currentProductIds = [];
+
+        foreach (PromotionContentsToProductsBinding binding in promotionContentsToProductBindings)
+        {
+            if (currentPromotionId != binding.PromotionId)
+            {
+                if (currentPromotionId is not null)
+                {
+                    productIdsForPromotions.Add(currentPromotionId.Value, currentProductIds);
+                }
+
+                currentPromotionId = binding.PromotionId;
+                
+                currentProductIds = [binding.ProductId];
+            }
+            else
+            {
+                currentProductIds.Add(binding.ProductId);
+            }
+        }
+
+        if (currentPromotionId is not null)
+        {
+            productIdsForPromotions.Add(currentPromotionId.Value, currentProductIds);
+        }
+
+        return productIdsForPromotions;
+    }
+
     public async Task<List<int>> GetAllProductIdsBoundToPromotionAsync(int promotionId)
     {
         const string query =
@@ -133,7 +186,7 @@ internal sealed class GroupPromotionContentsToProductsRepository : IGroupPromoti
                 }
 
                 currentProductId = binding.ProductId;
-                
+
                 currentPromotionIds = [binding.PromotionId];
             }
             else

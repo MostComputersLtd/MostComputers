@@ -85,7 +85,7 @@ public sealed class CachedPromotionService : IPromotionService
         {
             await _fusionCache.SetAsync<List<Promotion>?>(
                 GetAllActiveForProductKey(productIdWithoutPromotions),
-                null,
+                new List<Promotion>(),
                 options => options.SetDuration(_emptyItemAbsoluteExpiration));
         }
 
@@ -165,7 +165,7 @@ public sealed class CachedPromotionService : IPromotionService
         {
             await _fusionCache.SetAsync<List<Promotion>?>(
                 GetAllForProductKey(productIdWithoutPromotions),
-                null,
+                new List<Promotion>(),
                 options => options.SetDuration(_emptyItemAbsoluteExpiration));
         }
 

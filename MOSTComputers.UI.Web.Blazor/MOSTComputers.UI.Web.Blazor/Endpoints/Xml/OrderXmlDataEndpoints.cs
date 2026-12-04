@@ -16,8 +16,10 @@ using MOSTComputers.Services.ProductRegister.Services.Contracts;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
 using static MOSTComputers.UI.Web.Blazor.Endpoints.PromotionPictureSource;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 using static MOSTComputers.Utils.Files.FilePathUtils;
+using Microsoft.AspNetCore.Identity;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Xml;
 
@@ -65,7 +67,7 @@ public static class OrderXmlDataEndpoints
     [ProducesResponseType<XmlOrder>(200, "application/xml",
         Description = "The XML data for the specified order.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access the order.")]
-    [ProducesResponseType(404, Description = "The specified order does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "The specified order does not exist.")]
     private static async Task<IResult> GetOrderXmlAsync(
         HttpContext httpContext,
         [FromRoute(Name = "orderId")]
@@ -79,7 +81,7 @@ public static class OrderXmlDataEndpoints
 
         if (order == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(
@@ -87,7 +89,7 @@ public static class OrderXmlDataEndpoints
 
         if (!authorizationResult.Succeeded)
         {
-            return Results.Forbid();
+            return Results.Forbid(authenticationSchemes: [IdentityConstants.ApplicationScheme]);
         }
 
         XmlOrder xmlOrder = MapToXmlOrder(order);
@@ -103,7 +105,7 @@ public static class OrderXmlDataEndpoints
     [ProducesResponseType<ProductsXmlFullData>(200, "application/xml",
         Description = "The XML price data for the specified order.")]
     [ProducesResponseType(403, Description = "The authenticated user is not authorized to access the order.")]
-    [ProducesResponseType(404, Description = "The specified order does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType, Description = "The specified order does not exist.")]
     private static async Task<IResult> GetXmlPricesForOrderAsync(
         HttpContext httpContext,
         [FromRoute(Name = "orderId")]
@@ -118,7 +120,7 @@ public static class OrderXmlDataEndpoints
 
         if (order == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         AuthorizationResult authorizationResult = await authorizationService.AuthorizeAsync(
@@ -209,10 +211,12 @@ public static class OrderXmlDataEndpoints
 
     [ProducesResponseType<List<XmlOrder>>(200, "application/xml",
         Description = "The XML data for the recent orders.")]
-    [ProducesResponseType(400, Description = "The start time is missing or is more than one week in the past.")]
+    [ProducesResponseType<ProblemDetails>(400, DefaultProblemDetailsContentType,
+        Description = "The start time is missing or is more than one week in the past.")]
     [ProducesResponseType(403,
         Description = "The authenticated user is not authorized to access one or more orders.")]
-    [ProducesResponseType(404, Description = "No orders exist in the specified time period.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "No orders exist in the specified time period.")]
     private static async Task<IResult> GetXmlForRecentOrdersAsync(
         [FromQuery(Name = "startTime")]
         [Description("The start date and time from which to retrieve recent orders.")]
@@ -226,7 +230,9 @@ public static class OrderXmlDataEndpoints
 
         if (startTime == null || startTime < maxStartTime)
         {
-            return Results.BadRequest("Provide a valid start time");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Provide a valid start time");
         }
 
         int? clientId = InvoiceXmlDataEndpoints.GetClientIdFromRequest(httpContext.User);
@@ -239,7 +245,10 @@ public static class OrderXmlDataEndpoints
 
         List<Order> orders = await ordersService.GetAllMatchingAsync(orderSearchRequest);
 
-        if (orders.Count == 0) return Results.NotFound();
+        if (orders.Count == 0)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+        }
 
         foreach (Order order in orders)
         {

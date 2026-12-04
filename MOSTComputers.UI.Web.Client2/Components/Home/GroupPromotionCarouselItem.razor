@@ -1,0 +1,22 @@
+<div class="group-promotions-carousel-item">
+
+	@foreach (string imageUrl in ItemData.ImageUrls)
+	{
+		<a class="group-promotions-carousel-image-link"
+			href="/promotions?displayedGroupId=@(ItemData.PromotionGroupId)&focusedPromotionId=@(ItemData.PromotionId)">
+			<img class="group-promotions-carousel-image" src="@imageUrl" />
+		</a>
+	}
+</div>
+
+@code {
+
+	public class PopupItemData
+	{
+		public required List<string> ImageUrls { get; set; }
+		public int? PromotionId { get; set; }
+		public required int PromotionGroupId { get; set; }
+	}
+
+	[Parameter, EditorRequired] public required PopupItemData ItemData { get; set; }
+}

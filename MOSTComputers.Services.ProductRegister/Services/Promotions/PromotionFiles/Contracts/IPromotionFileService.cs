@@ -16,6 +16,6 @@ public interface IPromotionFileService
     Task<PromotionFileInfo?> GetByIdAsync(int id);
     Task<Stream?> GetFileDataByIdAsync(int fileInfoId);
     Task<OneOf<int, ValidationResult, FileAlreadyExistsResult, UnexpectedFailureResult>> InsertAsync(CreatePromotionFileRequest createRequest);
-    Task<OneOf<Success, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult, UnexpectedFailureResult>> UpdateAsync(UpdatePromotionFileRequest updateRequest);
+    Task<OneOf<Success, NotFound, ValidationResult, FileDoesntExistResult, FileAlreadyExistsResult>> UpdateAsync(UpdatePromotionFileRequest updateRequest);
     Task<OneOf<Success, NotFound, PromotionFileHasRelationsResult, FileDoesntExistResult>> DeleteAsync(int promotionFileInfoId);
 }

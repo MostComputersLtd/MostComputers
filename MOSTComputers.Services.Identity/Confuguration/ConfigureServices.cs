@@ -35,6 +35,7 @@ public static class ConfigureServices
         IdentityBuilder identityBuilder = services
             .AddIdentityCore<PasswordsTableOnlyUser>()
             .AddRoles<PasswordsTableOnlyRole>()
+            .AddTokenProvider<DataProtectorTokenProvider<PasswordsTableOnlyUser>>(TokenOptions.DefaultProvider)
             .AddEntityFrameworkStores<PasswordsTableOnlyAuthenticationDBContext>();
 
         services.AddKeyedScoped<IIdentityService<PasswordsTableOnlyUser, PasswordsTableOnlyRole>, PasswordsTableOnlyIdentityService>(IdentityServiceKey);

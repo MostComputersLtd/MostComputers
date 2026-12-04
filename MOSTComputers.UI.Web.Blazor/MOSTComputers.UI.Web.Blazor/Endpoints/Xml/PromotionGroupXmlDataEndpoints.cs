@@ -7,7 +7,7 @@ using MOSTComputers.Services.HTMLAndXMLDataOperations.Services.Xml.New.Contracts
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
-
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.Utils.Files.FilePathUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Xml;
@@ -73,7 +73,8 @@ internal static class PromotionGroupXmlDataEndpoints
 
     [ProducesResponseType<GroupPromotionsXmlFullData>(200, "application/xml",
         Description = "The XML data for the specified promotion group.")]
-    [ProducesResponseType(404, Description = "The specified promotion group does not exist.")]
+    [ProducesResponseType<ProblemDetails>(404, DefaultProblemDetailsContentType,
+        Description = "The specified promotion group does not exist.")]
     private static async Task<IResult> GetXmlForPromotionGroupAsync(
         [FromRoute(Name = "promotionGroupId")]
         [Description("The ID of the promotion group.")]
@@ -90,7 +91,9 @@ internal static class PromotionGroupXmlDataEndpoints
 
         PromotionGroup? promotionGroup = await promotionGroupsRepository.GetByIdAsync(promotionGroupId);
 
-        List<PromotionGroup> promotionGroupsInXml = promotionGroup is not null ? [promotionGroup] : [];
+        if (promotionGroup == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+
+        List<PromotionGroup> promotionGroupsInXml = [promotionGroup];
 
         GroupPromotionsXmlFullData xmlData = await GetXmlGroupPromotionsXmlDataForGroupsAsync(
             groupPromotionContentsRepository,
@@ -132,7 +135,8 @@ internal static class PromotionGroupXmlDataEndpoints
             .Select(x => x.Id)
             .ToList();
 
-        List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles = await groupPromotionImageFileDataService.GetAllInPromotionsAsync(promotionIds);
+        List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
+            = await groupPromotionImageFileDataService.GetAllInPromotionsAsync(promotionIds);
 
         GroupPromotionsXmlFullData xmlData = new()
         {
@@ -173,7 +177,8 @@ internal static class PromotionGroupXmlDataEndpoints
                 {
                     XmlGroupPromotion xmlGroupPromotion = new()
                     {
-                        PromotionPictureUrl = CombinePathsWithSeparator('/', baseUrl, GroupPromotionImageFileEndpoints.EndpointGroupRoute, $"{imageFileForPromotion.Id}"),
+                        PromotionPictureUrl = CombinePathsWithSeparator(
+                            '/', baseUrl, GroupPromotionImageFileEndpoints.EndpointGroupRoute, $"{imageFileForPromotion.Id}"),
                     };
 
                     xmlPromotionGroup.Promotions.Add(xmlGroupPromotion);

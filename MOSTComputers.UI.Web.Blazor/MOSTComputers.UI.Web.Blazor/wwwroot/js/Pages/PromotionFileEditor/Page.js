@@ -83,7 +83,7 @@ async function searchPromotionFilesAsync() {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
-            "Accept": "text/html, application/problem+json"
+            "Accept": "text/html"
         },
         body: JSON.stringify(body)
     });
@@ -110,7 +110,7 @@ async function onSinglePromotionFileEditorAddButtonClicked() {
     const response = await fetch(url, {
         method: "GET",
         headers: {
-            "Accept": "text/html, application/problem+json"
+            "Accept": "text/html"
         }
     });
 
@@ -203,7 +203,20 @@ async function createPromotionFileAsync(popupData) {
 
     const didNotRedirect = fetchWithAuthRedirect.handleAuthRedirect(response);
 
-    if (!didNotRedirect || !response.ok) return;
+    if (!didNotRedirect) return;
+
+    if (!response.ok) {
+
+        const responseProblem = await response.json();
+
+        if (responseProblem.type === "/problems/validation") {
+
+            singlePromotionFileEditorPopup.clearValidationMessages();
+            singlePromotionFileEditorPopup.displayValidationMessages(responseProblem);
+        }
+
+        return;
+    }
 
     const data = await response.text();
 

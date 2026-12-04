@@ -44,74 +44,68 @@ else
 
                         <div class="col-lg-5 align-content-start">
                             <div class="download-buttons-container">
-                                <a class="btn download-button me-2" href="/api/product/xml/id=@Product.Id" target="_blank" rel="noopener noreferrer">
-                                    XML
-                                </a>
+                                <div class="download-buttons-without-promotion-container">
+                                    <a class="btn download-button me-2"
+                                        href="/api/product/xml/id=@Product.Id" target="_blank" rel="noopener noreferrer">
+                                        XML
+                                    </a>
 
-                                @if (IsRenderedInteractively)
-                                {
-                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
-                                        @onclick='() => CopyLinkToClipboardAndAnimateCopyButton(Path.Combine(BaseProductPagePath, $"product/productData/{Product.Id}"))'>
-                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+                                    @if (IsRenderedInteractively)
+                                    {
+                                        <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                            @onclick='() => CopyLinkToClipboardAndAnimateCopyButton(Path.Combine(BaseProductPagePath, $"product/productData/{Product.Id}"))'>
+                                            <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
 
-                                        <CopyConfirmationCheckmarkIcon id="copyLinkButtonCheckmark" Classes="copy-link-button-checkmark" LineStroke="#FFFFFF" />
+                                            <CopyConfirmationCheckmarkIcon id="copyLinkButtonCheckmark" Classes="copy-link-button-checkmark" LineStroke="#FFFFFF" />
 
-                                        @* <svg id="copyLinkButtonCheckmark"
-                                            class="copy-link-button-checkmark"
-                                            viewBox="0 0 24 24">
-                                            <path d="M4 12 L10 18 L20 6"
-                                                fill="none"
-                                                stroke="#FFFFFF"
-                                                stroke-width="3"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"/>
-                                        </svg> *@
-                                    </button>
-                                }
-                                else if (!UseNewModuleScriptLogic)
-                                {
-                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
-                                        onclick="copyLinkToClipboardAndAnimateCopyButton('@(Path.Combine(BaseProductPagePath, $"product/productData/{Product.Id}"))')">
-                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+                                            @* <svg id="copyLinkButtonCheckmark"
+                                                class="copy-link-button-checkmark"
+                                                viewBox="0 0 24 24">
+                                                <path d="M4 12 L10 18 L20 6"
+                                                    fill="none"
+                                                    stroke="#FFFFFF"
+                                                    stroke-width="3"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"/>
+                                            </svg> *@
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                            data-product-id="@Product.Id">
 
-                                        <CopyConfirmationCheckmarkIcon id="copyLinkButtonCheckmark" Classes="copy-link-button-checkmark" LineStroke="#FFFFFF" />
+                                            <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
 
-                                        <svg id="copyLinkButtonCheckmark"
-                                            class="copy-link-button-checkmark"
-                                            viewBox="0 0 24 24">
-                                            <path d="M4 12 L10 18 L20 6"
-                                                fill="none"
-                                                stroke="#FFFFFF"
-                                                stroke-width="3"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"/>
-                                        </svg>
-                                    </button>
-                                }
-                                else
-                                {
-                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
-                                        data-product-id="@Product.Id">
+                                            <CopyConfirmationCheckmarkIcon
+                                                id="copyLinkButtonCheckmark"
+                                                Classes="copy-link-button-checkmark"
+                                                LineStroke="#FFFFFF" />
 
-                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+                                            <svg id="copyLinkButtonCheckmark"
+                                                class="copy-link-button-checkmark"
+                                                viewBox="0 0 24 24">
+                                                <path d="M4 12 L10 18 L20 6"
+                                                    fill="none"
+                                                    stroke="#FFFFFF"
+                                                    stroke-width="3"
+                                                    stroke-linecap="round"
+                                                    stroke-linejoin="round"/>
+                                            </svg>
+                                        </button> 
+                                    }
+                                </div>
 
-                                        <CopyConfirmationCheckmarkIcon
-                                            id="copyLinkButtonCheckmark"
-                                            Classes="copy-link-button-checkmark"
-                                            LineStroke="#FFFFFF" />
+                                    @if (_relatedGroupPromotionIds?.Count > 0)
+                                    {
+                                        string relatedGroupPromotionIds = string.Join(',', _relatedGroupPromotionIds);
 
-                                        <svg id="copyLinkButtonCheckmark"
-                                            class="copy-link-button-checkmark"
-                                            viewBox="0 0 24 24">
-                                            <path d="M4 12 L10 18 L20 6"
-                                                fill="none"
-                                                stroke="#FFFFFF"
-                                                stroke-width="3"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"/>
-                                        </svg>
-                                    </button>
-                                }
+                                        <button id="openGroupPromotionRelatedProductsPopupButton"
+                                            class="btn download-button copy-link-button open-group-promotion-related-products-popup-button"
+                                            data-related-group-promotion-ids="@relatedGroupPromotionIds">
+                                            Related products 
+                                        </button>
+                                    }
                             </div>
                         </div>
                     </div>
@@ -124,7 +118,6 @@ else
                         {
                             <Carousel TItem="ProductImageInCarouselDisplayData"
                                 CarouselId="@CarouselId"
-                                UseNewModuleScriptLogic="UseNewModuleScriptLogic"
                                 Items="AllCarouselContent"
                                 TransitionMs="1000"
                                 AutoPlayOptions="TimeSpan.FromSeconds(6)"
@@ -176,38 +169,18 @@ else
                                             }
                                         </button>
                                     }
-                                    else if (!UseNewModuleScriptLogic)
-                                    {
-                                        <button type="button"
-                                            class="btn carousel-indicator @(context.IsActive ? "active-carousel-indicator" : string.Empty)"
-                                            onclick="goTo('@CarouselId', @context.Index)"
-                                            ondblclick="openDataUrlInNewWindow('@context.Item.ImageSrcOrHtmlContent')">
-
-                                            @if (!context.Item.IsUsingHtmlContent)
-                                            {
-                                                <img src="@context.Item.ImageSrcOrHtmlContent" class="carousel-indicator-image" alt="Navigate to image">
-                                            }
-                                            else
-                                            {
-                                                <div class="carousel-indicator-html-content-item">
-                                                    <div class="carousel-indicator-html-content-container">
-
-                                                        @((MarkupString)context.Item.ImageSrcOrHtmlContent)
-                                                    </div>
-                                                </div>
-                                            }
-                                        </button>
-                                    }
                                     else
                                     {
                                         <button type="button"
                                             name="carouselIndicator"
                                             class="btn carousel-indicator @(context.IsActive ? "active-carousel-indicator" : string.Empty)"
-                                            data-image-or-html-content-url="@context.Item.ImageSrcOrHtmlContent">
+                                            data-image-or-html-content-url="@(context.Item.HtmlContentUrl ?? context.Item.ImageSrcOrHtmlContent)">
 
                                             @if (!context.Item.IsUsingHtmlContent)
                                             {
-                                                <img src="@context.Item.ImageSrcOrHtmlContent" class="carousel-indicator-image" alt="Navigate to image">
+                                                <img src="@context.Item.ImageSrcOrHtmlContent"
+                                                    class="carousel-indicator-image"
+                                                    alt="Navigate to image">
                                             }
                                             else
                                             {
@@ -503,12 +476,15 @@ else
     public sealed class ProductImageInCarouselDisplayData
     {
         public required string ImageSrcOrHtmlContent { get; init; }
+        public string? HtmlContentUrl { get; init; }
         public bool IsUsingHtmlContent { get; init; } = false;
     }
 
     public sealed class ProductRelatedGroupPromotionDisplayData
     {
+        public required int PromotionId { get; init; }
         public required string HtmlContent { get; init; }
+        public required string HtmlContentUrl { get; init; }
     }
 
     private const string copyLinkButtonId = "copyLinkButton";
@@ -539,6 +515,8 @@ else
     [Parameter] public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
     [Parameter] public List<MOSTComputers.Models.Product.Models.Promotions.Promotion>? ProductPromotions { get; set; }
 
+    private List<int>? _relatedGroupPromotionIds = null;
+
     private IJSObjectReference? _jsModule = null;
 
     protected override void OnParametersSet()
@@ -552,8 +530,13 @@ else
                 AllCarouselContent.Add(new()
                 {
                     ImageSrcOrHtmlContent = promotionDisplayData.HtmlContent,
+                    HtmlContentUrl = promotionDisplayData.HtmlContentUrl,
                     IsUsingHtmlContent = true,
                 });
+
+                _relatedGroupPromotionIds ??= new();
+
+                _relatedGroupPromotionIds.Add(promotionDisplayData.PromotionId);
             }
         }
 

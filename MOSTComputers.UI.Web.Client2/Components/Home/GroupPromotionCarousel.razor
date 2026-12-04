@@ -1,0 +1,151 @@
+@using System.Text
+
+@{
+    string? additionalClasses = GetAttributeValueFromDictAsStringAndRemoveFromOriginal(
+        AdditionalAttributes, "class");
+
+    string? additionalViewportClasses = GetAttributeValueFromDictAsStringAndRemoveFromOriginal(
+        AdditionalViewportAttributes, "class");
+
+    string? additionalIndicatorsListContainerClasses = GetAttributeValueFromDictAsStringAndRemoveFromOriginal(
+        AdditionalIndicatorsListContainerAttributes, "class");
+
+    string? additionalIndicatorsListClasses = GetAttributeValueFromDictAsStringAndRemoveFromOriginal(
+        AdditionalIndicatorsListAttributes, "class");
+
+    decimal itemWidthPercent = (decimal)100 / Data.DisplayedItemsCount;
+
+    string itemWidthPercentString = $"{itemWidthPercent}%;";
+
+    int indicatorCount = (int)Math.Ceiling((decimal)Data.Items.Count / Data.DisplayedItemsCount);
+}
+
+<div id="@Data.CarouselId"
+    @attributes="AdditionalAttributes" class="custom-carousel @additionalClasses"
+    data-custom-carousel-transition-time-ms="@Data.TransitionMs"
+    data-custom-carousel-go-to-transition-time-ms="@Data.GoToTransitionMs"
+    data-custom-carousel-auto-slide-allowed="@(Data.AllowAutoSlide ? "true" : "false")"
+    data-custom-carousel-auto-slide-interval-time-ms="@Data.AutoSlideIntervalMs"
+    data-custom-carousel-items-displayed-at-once="@Data.DisplayedItemsCount"
+    data-custom-carousel-item-hops-per-move="@Data.ItemHopsPerMove">
+
+    <div @attributes="AdditionalViewportAttributes" class="custom-carousel-viewport @additionalViewportClasses">
+
+        @for (int i = 0; i < Data.Items.Count; i++)
+        {
+            CarouselItemData carouselItem = Data.Items[i];
+
+            int index = i;
+
+            bool isActive = index < Data.DisplayedItemsCount;
+
+            string transformStyle = isActive ? $"translateX({i * 100}%)" : $"translateX({Data.DisplayedItemsCount * 100}%)";
+            string itemActiveClass = isActive ? "active-carousel-item" : string.Empty;
+
+            GroupPromotionCarouselItem.PopupItemData itemData = new()
+            {
+                ImageUrls = carouselItem.ImageUrls,
+                PromotionGroupId = carouselItem.PromotionGroupId,
+                PromotionId = carouselItem.PromotionId,
+            };
+
+            <div id="custom-carousel-item-@index"
+                class="custom-carousel-slide @itemActiveClass"
+                style="width: @itemWidthPercentString transform: @transformStyle">
+
+                <GroupPromotionCarouselItem ItemData="itemData" />
+            </div>
+        }
+    </div>
+
+    <div @attributes="AdditionalIndicatorsListContainerAttributes"
+        class="custom-carousel-indicators-container @additionalIndicatorsListContainerClasses">
+
+        <div @attributes="AdditionalIndicatorsListAttributes"
+            class="custom-carousel-indicators @additionalIndicatorsListClasses"
+            role="listbox"
+            aria-multiselectable="false"
+            aria-activedescendant="carousel-option-0">
+
+            @for (int i = 0; i < indicatorCount; i++)
+            {
+                int startIndex = i * Data.DisplayedItemsCount;
+
+                bool isActive = startIndex == 0;
+
+                CarouselItemData item = Data.Items[startIndex];
+
+                GroupPromotionCarouselIndicator.PopupIndicatorData indicatorData = new()
+                {
+                    CarouselId = Data.CarouselId,
+                    Index = startIndex,
+                    IsActive = isActive,
+                };
+
+                <GroupPromotionCarouselIndicator ItemData="indicatorData" />
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+
+    public sealed class CarouselData
+    {
+        public required string CarouselId { get; set; }
+
+        public required List<CarouselItemData> Items { get; set; } = new();
+
+        public required string ItemTemplatePartialPath { get; set; }
+        public string? ItemIndicatorTemplatePartialPath { get; set; } = null;
+
+        public int DisplayedItemsCount { get; set; } = 1;
+        public int ItemHopsPerMove { get; set; } = 1;
+        public int TransitionMs { get; set; } = 600;
+        public int GoToTransitionMs { get; set; } = 600;
+        public bool AllowAutoSlide { get; set; } = false;
+        public int AutoSlideIntervalMs { get; set; } = 2500; 
+    }
+
+    public class CarouselItemData
+    {
+        public required List<string> ImageUrls { get; set; }
+        public int? PromotionId { get; set; }
+        public required int PromotionGroupId { get; set; }
+    }
+
+    [Parameter, EditorRequired] public required CarouselData Data { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? AdditionalAttributes { get; set; }
+    [Parameter] public Dictionary<string, object>? AdditionalViewportAttributes { get; set; }
+    [Parameter] public Dictionary<string, object>? AdditionalIndicatorsListContainerAttributes { get; set; }
+    [Parameter] public Dictionary<string, object>? AdditionalIndicatorsListAttributes { get; set; }
+
+    public string? GetAttributeValueFromDictAsStringAndRemoveFromOriginal(
+        Dictionary<string, object>? additionalDataDict,
+        string attributeName)
+    {
+        if (additionalDataDict == null || additionalDataDict.Count == 0) return string.Empty;
+
+        string? attributeKey = null;
+        string? attributeAsString = null;
+
+        foreach (KeyValuePair<string, object> kvp in additionalDataDict)
+        {
+            if (attributeName == kvp.Key)
+            {
+                attributeKey = kvp.Key;
+                attributeAsString = kvp.Value.ToString();
+
+                break;
+            }
+        }
+
+        if (attributeKey != null)
+        {
+            additionalDataDict.Remove(attributeName);
+        }
+
+        return attributeAsString;
+    }
+}

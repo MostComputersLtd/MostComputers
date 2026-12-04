@@ -1,0 +1,519 @@
+﻿@typeparam TItem
+
+@implements IAsyncDisposable
+
+@using Microsoft.JSInterop
+@using OneOf
+@using OneOf.Types
+
+@inject IJSRuntime JSRuntime
+
+@if (IsRenderedInteractively)
+{
+    <div id="@CarouselId"
+        @attributes='AdditionalAttributes' class="custom-carousel @_additionalClasses"
+        @onmouseenter="StopAutoPlayAsync" @onmouseleave="StartAutoPlayAsync">
+
+        <div @attributes='AdditionalViewportAttributes' class="custom-carousel-viewport @_additionalViewportClasses">
+
+            @for (int i = 0; i < _carouselItems.Count; i++)
+            {
+                CarouselItem carouselItem = _carouselItems[i];
+
+                <div class="custom-carousel-slide" style="@carouselItem.TransformStyle @carouselItem.TransitionStyle">
+                    @ItemTemplate(carouselItem.Item)
+                </div>
+            }
+
+            <button class="custom-carousel-control custom-prev" @onclick="Previous">&lt;</button>
+            <button class="custom-carousel-control custom-next" @onclick="Next">&gt;</button>
+        </div>
+
+
+        <div @attributes='AdditionalIndicatorsListContainerAttributes'
+            class="custom-carousel-indicators-container @_additionalIndicatorsListContainerClasses">
+
+            <div @attributes='AdditionalIndicatorsListAttributes'
+                class="custom-carousel-indicators @_additionalIndicatorsListClasses"
+                 role="listbox"
+                 aria-multiselectable="false"
+                 aria-activedescendant="carousel-option-@(_activeItemIndex)">
+
+                @for (int i = 0; i < _carouselIndicators.Count; i++)
+                {
+                    int currentIndex = i;
+
+                    @if (ItemIndicatorTemplate is not null)
+                    {
+                        @ItemIndicatorTemplate(_carouselIndicators[i]);
+                    }
+                    else
+                    {
+                        <button id="carousel-option-@i"
+                            class="custom-dot @(_carouselIndicators[i].IsActive ? "active" : null)"
+                            role="option"
+                            aria-label="Go to slide @(currentIndex + 1)"
+                            aria-selected="@(_carouselIndicators[i].IsActive ? "true" : "false")"
+                            @onclick="() => GoTo(currentIndex)"></button>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+else 
+{
+    <div name="customCarousel"
+        @attributes="AdditionalAttributes"
+        class="custom-carousel @_additionalClasses"
+        data-custom-carousel-transition-time-ms="@TransitionMs"
+        data-custom-carousel-auto-slide-interval-time-ms="@(AutoPlayOptions.IsT0 ? AutoPlayOptions.AsT0.TotalMilliseconds : 0)">
+
+        <div @attributes="AdditionalViewportAttributes" class="custom-carousel-viewport @_additionalViewportClasses">
+
+            @for (int i = 0; i < Items.Count; i++)
+            {
+                TItem carouselItem = Items[i];
+
+                int index = i;
+
+                bool isFirst = index == 0;
+
+                string transformStyle = isFirst ? "translateX(0%)" : "translateX(100%)";
+                string itemActiveClass = isFirst ? "active-carousel-item" : string.Empty;
+
+                <div id="custom-carousel-item-@index" class="custom-carousel-slide @itemActiveClass" style="transform: @transformStyle">
+                    @ItemTemplate(carouselItem)
+                </div>
+            }
+
+            <button name="prevControl" class="custom-carousel-control custom-prev">&lt;</button>
+            <button name="nextControl" class="custom-carousel-control custom-next">&gt;</button>
+        </div>
+
+        <div @attributes="AdditionalIndicatorsListContainerAttributes"
+            class="custom-carousel-indicators-container @_additionalIndicatorsListContainerClasses">
+
+            <div @attributes="AdditionalIndicatorsListAttributes"
+                class="custom-carousel-indicators @_additionalIndicatorsListClasses"
+                role="listbox"
+                aria-multiselectable="false"
+                aria-activedescendant="carousel-option-0">
+
+                @for (int i = 0; i < Items.Count; i++)
+                {
+                    int index = i;
+
+                    TItem carouselItem = Items[i];
+
+                    CarouselIndicator carouselIndicator = new()
+                    {
+                        Carousel = this,
+                        Item = carouselItem,
+                        Index = i,
+                        IsActive = index == _activeItemIndex,
+                    };
+
+                    @if (ItemIndicatorTemplate is not null)
+                    {
+                        @ItemIndicatorTemplate(carouselIndicator);
+                    }
+                    else
+                    {
+                        bool isFirstItem = index == 0;
+
+                        string activeClass = isFirstItem ? "active-carousel-indicator" : string.Empty;
+                        string ariaSelected = isFirstItem ? "selected" : string.Empty;
+
+                        <button id="carousel-option-@index"
+                            class="custom-dot @activeClass"
+                            role="option"
+                            aria-label="Go to slide @(index + 1)"
+                            aria-selected="@ariaSelected">
+                        </button>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code{
+    private sealed class CarouselItem
+    {
+        public required TItem Item { get; set; }
+
+        public string LeftStyle { get; set; } = string.Empty;
+        public string RightStyle { get; set; } = string.Empty;
+
+        public string TransformStyle { get; set; } = string.Empty;
+        public string TransitionStyle { get; set; } = string.Empty;
+    }
+
+    public sealed class CarouselIndicator
+    {
+        public required Carousel<TItem> Carousel { get; init; }
+        public required TItem Item { get; init; }
+        public required int Index { get; init; }
+
+        public bool IsActive { get; internal set; }
+
+        public async Task GoToItemAsync()
+        {
+            int index = Carousel.Items.IndexOf(Item);
+
+            if (index < 0) return;
+
+            await Carousel.GoTo(index);
+        }
+    }
+
+    private const string _activeTransformStyle = "transform:translateX(0%);";
+    private const string _leftTransformStyle = "transform:translateX(-100%);";
+    private const string _rightTransformStyle = "transform:translateX(100%);";
+
+    private string GetDefaultTransitionStyle()
+    {
+        return $"transition: all {TransitionMs}ms ease;";
+    }
+
+    private bool IsRenderedInteractively => AssignedRenderMode != null;
+
+    [Parameter] public string CarouselId { get; set; } = string.Empty;
+
+    [Parameter] public List<TItem> Items { get; set; } = new();
+
+    private List<CarouselItem> _carouselItems { get; set; } = new();
+
+    [Parameter, EditorRequired] public required RenderFragment<TItem> ItemTemplate { get; set; }
+
+    private List<CarouselIndicator> _carouselIndicators { get; set; } = new();
+
+    [Parameter] public RenderFragment<CarouselIndicator>? ItemIndicatorTemplate { get; set; } = null;
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object> AdditionalAttributes { get; set; } = new();
+    private string? _additionalClasses = string.Empty;
+
+    [Parameter] public Dictionary<string, object> AdditionalViewportAttributes { get; set; } = new();
+    private string? _additionalViewportClasses = string.Empty;
+
+    [Parameter] public Dictionary<string, object> AdditionalIndicatorsListContainerAttributes { get; set; } = new();
+    private string? _additionalIndicatorsListContainerClasses = string.Empty;
+
+    [Parameter] public Dictionary<string, object> AdditionalIndicatorsListAttributes { get; set; } = new();
+    private string? _additionalIndicatorsListClasses = string.Empty;
+
+    [Parameter] public int TransitionMs { get; set; } = 600;
+
+    [Parameter] public OneOf<TimeSpan, No> AutoPlayOptions { get; set; } = new No();
+
+    private int _activeItemIndex = 0;
+
+    private bool _isAutoPlayRunning = false;
+
+    private IJSObjectReference? _jsModule;
+
+    private DotNetObjectReference<Carousel<TItem>>? _dotNetObjectReference = null;
+
+    private long? _autoSlideIntervalId = null;
+
+    protected override void OnInitialized()
+    {
+        if (CarouselId == string.Empty)
+        {
+            CarouselId = $"{DateTime.Now.Ticks}_{Random.Shared.Next(100, 999)}";
+        }
+
+        if (IsRenderedInteractively) return;
+
+        SetCurrentData();
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!IsRenderedInteractively) return;
+
+        SetCurrentData();
+    }
+
+    private void SetCurrentData()
+    {
+        _additionalClasses = AdditionalAttributes.TryGetValue("class", out object? additionalClasses)
+            ? additionalClasses?.ToString() : null;
+
+        _additionalViewportClasses = AdditionalViewportAttributes.TryGetValue("class", out object? additionalViewportClasses)
+            ? additionalViewportClasses?.ToString() : null;
+
+        _additionalIndicatorsListContainerClasses = AdditionalIndicatorsListContainerAttributes.TryGetValue("class", out object? additionalIndicatorsListContainerClasses)
+            ? additionalIndicatorsListContainerClasses?.ToString() : null;
+
+        _additionalIndicatorsListClasses = AdditionalIndicatorsListAttributes.TryGetValue("class", out object? additionalIndicatorsListClasses)
+            ? additionalIndicatorsListClasses?.ToString() : null;
+
+        bool itemsHaveChanged = Items.Count != _carouselItems.Count;
+
+        if (!itemsHaveChanged)
+        {
+            EqualityComparer<TItem> comparer = EqualityComparer<TItem>.Default;
+
+            foreach (TItem item in Items)
+            {
+                bool found = false;
+
+                foreach (CarouselItem carouselItems in _carouselItems)
+                {
+                    if (object.ReferenceEquals(carouselItems.Item, item))
+                    {
+                        found = true;
+
+                        break;
+                    }
+
+                    if (carouselItems.Item == null || item == null) continue;
+
+                    if (comparer.Equals(carouselItems.Item, item))
+                    {
+                        found = true;
+
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    itemsHaveChanged = true;
+
+                    break;
+                }
+            }
+        }
+
+        if (itemsHaveChanged)
+        {
+            _carouselItems.Clear();
+            _carouselIndicators.Clear();
+
+            _activeItemIndex = 0;
+
+            for (int i = 0; i < Items.Count; i++)
+            {
+                TItem item = Items[i];
+
+                if (i == _activeItemIndex)
+                {
+                    CarouselItem activeCarouselItem = new()
+                    {
+                        Item = item,
+                        TransformStyle = _activeTransformStyle,
+                    };
+
+                    CarouselIndicator activeCarouselIndicator = new()
+                    {
+                        Carousel = this,
+                        Item = item,
+                        Index = i,
+                        IsActive = true,
+                    };
+
+                    _carouselItems.Add(activeCarouselItem);
+                    _carouselIndicators.Add(activeCarouselIndicator);
+
+                    continue;
+                }
+
+                CarouselItem carouselItem = new()
+                {
+                    Item = item,
+                    TransformStyle = _rightTransformStyle,
+                };
+
+                CarouselIndicator carouselIndicator = new()
+                {
+                    Carousel = this,
+                    Item = item,
+                    Index = i,
+                    IsActive = false,
+                };
+
+                _carouselItems.Add(carouselItem);
+                _carouselIndicators.Add(carouselIndicator);
+            }
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!IsRenderedInteractively) return;
+
+        if (firstRender)
+        {
+            _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/Primitives/Carousel.razor.js");
+
+            _dotNetObjectReference = DotNetObjectReference.Create<Carousel<TItem>>(this);
+
+            if (AutoPlayOptions.IsT0)
+            {
+                await StartAutoPlayAsync();
+            }
+            else if (AutoPlayOptions.IsT1)
+            {
+                await StopAutoPlayAsync();
+            }
+
+            await _jsModule.InvokeVoidAsync("init", CarouselId, _dotNetObjectReference);
+        }
+    }
+
+    [JSInvokable]
+    public async Task StartAutoPlayAsync()
+    {
+        if (!IsRenderedInteractively) return;
+
+        if (_isAutoPlayRunning || AutoPlayOptions.IsT1 || _jsModule is null) return;
+
+        _isAutoPlayRunning = true;
+
+        _autoSlideIntervalId = await _jsModule.InvokeAsync<int>("startAutoSlide", DotNetObjectReference.Create(this), AutoPlayOptions.AsT0.TotalMilliseconds);
+    }
+
+    [JSInvokable]
+    public async Task StopAutoPlayAsync()
+    {
+        if (!IsRenderedInteractively) return;
+
+        if (_jsModule is null || _autoSlideIntervalId is null) return;
+
+        await _jsModule.InvokeVoidAsync("stopAutoSlide", _autoSlideIntervalId);
+
+        _autoSlideIntervalId = null;
+
+        _isAutoPlayRunning = false;
+    }
+
+    private async Task Previous()
+    {
+        if (!IsRenderedInteractively) return;
+
+        if (_carouselItems.Count <= 1) return;
+
+        CarouselItem currentItem = _carouselItems[_activeItemIndex];
+
+        currentItem.TransitionStyle = GetDefaultTransitionStyle();
+        currentItem.TransformStyle = _rightTransformStyle;
+
+        if (_activeItemIndex == 0)
+        {
+            _activeItemIndex = Items.Count - 1;
+        }
+        else
+        {
+            _activeItemIndex--;
+        }
+
+        CarouselItem previousItem = _carouselItems[_activeItemIndex];
+
+        previousItem.TransitionStyle = string.Empty;
+        previousItem.TransformStyle = _leftTransformStyle;
+
+        StateHasChanged();
+
+        await Task.Delay(50);
+
+        SetActiveIndicatorAt(_activeItemIndex);
+
+        previousItem.TransitionStyle = GetDefaultTransitionStyle();
+        previousItem.TransformStyle = _activeTransformStyle;
+    }
+
+    [JSInvokable("Next")]
+    public async Task Next()
+    {
+        if (!IsRenderedInteractively) return;
+
+        if (_carouselItems.Count <= 1) return;
+
+        CarouselItem currentItem = _carouselItems[_activeItemIndex];
+
+        currentItem.TransitionStyle = GetDefaultTransitionStyle();
+        currentItem.TransformStyle = _leftTransformStyle;
+
+        _activeItemIndex = (_activeItemIndex + 1) % Items.Count;
+
+        CarouselItem nextItem = _carouselItems[_activeItemIndex];
+
+        nextItem.TransitionStyle = string.Empty;
+        nextItem.TransformStyle = _rightTransformStyle;
+
+        StateHasChanged();
+
+        await Task.Delay(50);
+
+        SetActiveIndicatorAt(_activeItemIndex);
+
+        nextItem.TransitionStyle = GetDefaultTransitionStyle();
+        nextItem.TransformStyle = _activeTransformStyle;
+
+        StateHasChanged();
+    }
+
+    private async Task GoTo(int index)
+    {
+        if (!IsRenderedInteractively) return;
+
+        if (_activeItemIndex == index || _carouselItems.Count <= 1) return;
+
+        CarouselItem currentItem = _carouselItems[_activeItemIndex];
+
+        currentItem.TransitionStyle = GetDefaultTransitionStyle();
+        currentItem.TransformStyle = (index > _activeItemIndex) ? _leftTransformStyle : _rightTransformStyle;
+
+        CarouselItem nextItem = _carouselItems[index];
+
+        nextItem.TransitionStyle = string.Empty;
+
+        nextItem.TransformStyle = (index > _activeItemIndex) ? _rightTransformStyle : _leftTransformStyle;
+
+        _activeItemIndex = index;
+
+        StateHasChanged();
+
+        await Task.Delay(50);
+
+        SetActiveIndicatorAt(_activeItemIndex);
+
+        nextItem.TransitionStyle = GetDefaultTransitionStyle();
+        nextItem.TransformStyle = _activeTransformStyle;
+    }
+
+    private void SetActiveIndicatorAt(int index)
+    {
+        if (index < 0 || index >= _carouselIndicators.Count) return;
+
+        CarouselIndicator? activeIndicator = _carouselIndicators.Find(x => x.IsActive);
+
+        if (activeIndicator is not null)
+        {
+            activeIndicator.IsActive = false;
+        }
+
+        _carouselIndicators[index].IsActive = true;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await StopAutoPlayAsync();
+
+            if (_jsModule is not null)
+            {
+                await _jsModule.DisposeAsync();
+            }
+
+            _dotNetObjectReference?.Dispose();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+}
