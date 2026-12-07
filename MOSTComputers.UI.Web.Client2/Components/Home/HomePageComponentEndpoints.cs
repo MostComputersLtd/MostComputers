@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.WebUtilities;
 using MOSTComputers.Models.Common;
 using MOSTComputers.Models.Product.Models;
 using MOSTComputers.Models.Product.Models.ProductImages;
@@ -9,8 +10,15 @@ using MOSTComputers.Services.Currencies.Models;
 using MOSTComputers.Services.ProductRegister.Models.Requests.Product;
 using MOSTComputers.Services.ProductRegister.Services.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.ProductImages.Contracts;
+using MOSTComputers.Services.ProductRegister.Services.ProductProperties.Contacts;
 using MOSTComputers.Services.ProductRegister.Services.Products.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts;
+using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
+using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
+using MOSTComputers.UI.Web.Client2.Endpoints.Html;
+using MOSTComputers.UI.Web.Client2.Endpoints.Images;
+using MOSTComputers.UI.Web.Common.Primitives;
+using MOSTComputers.UI.Web.Common.Product;
 using OneOf;
 
 using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
@@ -55,6 +63,7 @@ public static class HomePageComponentEndpoints
 
         endpointGroup.MapGet("/search/manufacturers/{categoryId:int?}", GetManufacturersForCategoryAsync);
         endpointGroup.MapPost("/search", GetProductTableForSearchedProductsAsync);
+        endpointGroup.MapPost("/productDataPopup/{productId:int}", GetProductDataPopupAsync);
 
         return endpointGroup;
     }
@@ -242,7 +251,7 @@ public static class HomePageComponentEndpoints
             .ThenBy(x => x.Name)
             .ThenBy(x => x.DisplayOrder ?? int.MaxValue)
             .ToList();
-    } 
+    }
 
     private static void SortProductsFromSecondCategoryUp(List<Product> products)
     {
@@ -471,5 +480,69 @@ public static class HomePageComponentEndpoints
     {
         return (promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
             && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now);
-    } 
+    }
+
+    private static async Task<IResult> GetProductDataPopupAsync(
+        [FromRoute(Name = "productId")] int productId,
+        [FromServices] IProductService productService,
+        [FromServices] IProductCharacteristicService productCharacteristicService,
+        [FromServices] IProductPropertyCrudService productPropertyService,
+        [FromServices] IProductImageFileService productImageFileService,
+        [FromServices] IPromotionService promotionService,
+        [FromServices] IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        [FromServices] IGroupPromotionReadService groupPromotionService,
+        [FromServices] IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
+        [FromServices] ISearchStringOriginService searchStringOriginService,
+        [FromServices] ICurrencyConversionService currencyConversionService,
+        [FromServices] ICurrencyVATService currencyVATService,
+        [FromServices] ProductDataService productDataService)
+    {
+        ProductDataService.Dependencies dependancies = new()
+        {
+            ProductId = productId,
+            ProductPageUrl = $"/product/{productId}",
+            ProductXmlDataUrl = $"/api/product/xml/{productId}",
+            ShowProductIdData = false,
+
+            GetProductImageUrl = (productImageData) =>
+            {
+                return '/' + JoinUrlPath(ProductImageFileDataEndpoints.EndpointGroupRoute, productImageData.FileName);
+            },
+
+            GetGroupPromotionImageUrl = (promotionImageFile) =>
+            {
+                string imageUrl = JoinUrlPath(GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString());
+
+                imageUrl = QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
+
+                return '/' + imageUrl;
+            },
+
+            GetGroupPromotionHtmlUrl = (groupPromotionContent) =>
+            {
+                return '/' + JoinUrlPath(GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
+            }
+        };
+
+        ProductData.ItemData? productData = await productDataService.GetDefaultProductDataAsync(
+            productService,
+            productCharacteristicService,
+            productPropertyService,
+            productImageFileService,
+            promotionService,
+            groupPromotionProductBindingsService,
+            groupPromotionService,
+            groupPromotionImageFileDataService,
+            searchStringOriginService,
+            currencyConversionService,
+            currencyVATService,
+            dependancies);
+
+        return new RazorComponentResult<ProductDataPopup>(new
+        {
+            IsVisible = true,
+            MarginOptions = new Popup.MarginOptions() { Left = "3vw", Top = "3vh", Right = "3vw", Bottom = "3vh" },
+            ProductData = productData,
+        });
+    }
 }

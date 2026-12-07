@@ -96,16 +96,16 @@ else
                                     }
                                 </div>
 
-                                    @if (_relatedGroupPromotionIds?.Count > 0)
-                                    {
-                                        string relatedGroupPromotionIds = string.Join(',', _relatedGroupPromotionIds);
+                                @if (_relatedGroupPromotionIds?.Count > 0)
+                                {
+                                    string relatedGroupPromotionIds = string.Join(',', _relatedGroupPromotionIds);
 
-                                        <button id="openGroupPromotionRelatedProductsPopupButton"
-                                            class="btn download-button copy-link-button open-group-promotion-related-products-popup-button"
-                                            data-related-group-promotion-ids="@relatedGroupPromotionIds">
-                                            Related products 
-                                        </button>
-                                    }
+                                    <button id="openGroupPromotionRelatedProductsPopupButton"
+                                        class="btn download-button copy-link-button open-group-promotion-related-products-popup-button"
+                                        data-related-group-promotion-ids="@relatedGroupPromotionIds">
+                                        Related products 
+                                    </button>
+                                }
                             </div>
                         </div>
                     </div>
@@ -498,8 +498,6 @@ else
     private bool IsRenderedInteractively => AssignedRenderMode != null;
 
     [Parameter, EditorRequired] public required string BaseProductPagePath { get; set; }
-
-    [Parameter] public bool UseNewModuleScriptLogic { get; set; } = false;
 
     [Parameter] public bool ShowProductIdData { get; set; } = false;
 

@@ -10,17 +10,28 @@
 
 @inject IJSRuntime JSRuntime
 
-@if (Product is null)
+@if (Data is null)
 {
     <h4>Product does not exist</h4>
 }
 else
 {
+    string productPagePath = Data.ProductPagePath;
+    string productXmlDataPath = Data.ProductXmlDataPath;
+    bool showProductIdData = Data.ShowProductIdData;
+    Product? product = Data.Product;
+    ProductPriceData? priceData = Data.PriceData;
+    List<ProductPropertyDisplayData>? productProperties = Data.ProductProperties;
+    List<ProductImageDisplayData>? productImages = Data.ProductImages;
+    List<ProductRelatedGroupPromotionDisplayData>? productRelatedGroupPromotions = Data.ProductRelatedGroupPromotions;
+    List<SearchStringPartOriginData>? productSearchStringParts = Data.ProductSearchStringParts;
+    List<MOSTComputers.Models.Product.Models.Promotions.Promotion>? productPromotions = Data.ProductPromotions;
+
     bool isValidEAN13Code = false;
 
-    if (Product.PartNumber1 is not null)
+    if (product.PartNumber1 is not null)
     {
-        isValidEAN13Code = ProductGTINCodeType.EAN13.IsValid(Product.PartNumber1);
+        isValidEAN13Code = ProductGTINCodeType.EAN13.IsValid(product.PartNumber1);
     }
 
     <div class="full-parent-width">
@@ -31,55 +42,63 @@ else
                         <div class="col-lg-7 main-info-container">
                             <div class="name-and-partnumber-container">
 
-                                @if (ShowProductIdData)
+                                @if (showProductIdData)
                                 {
-                                    <h4 class="main-product-info-text">ID: @Product.Id</h4>
-                                    <h4 class="main-product-info-text">@Product.Name</h4>
+                                    <h4 class="main-product-info-text">ID: @product.Id</h4>
+                                    <h4 class="main-product-info-text">@product.Name</h4>
                                 }
 
-                                <h4 class="main-product-info-text @(isValidEAN13Code ? string.Empty : "invalid-ean-code")">EAN: @Product.PartNumber1</h4>
+                                <h4 class="main-product-info-text @(isValidEAN13Code ? string.Empty : "invalid-ean-code")">
+                                    EAN: @product.PartNumber1
+                                </h4>
 
-                                <h4 class="main-product-info-text">Part №: @Product.PartNumber2</h4>
+                                <h4 class="main-product-info-text">Part №: @product.PartNumber2</h4>
                             </div>
                         </div>
 
                         <div class="col-lg-5 align-content-start">
                             <div class="download-buttons-container">
-                                <a class="btn download-button me-2" href="/api/product/xml/id=@Product.Id" target="_blank" rel="noopener noreferrer">
-                                    XML
-                                </a>
+                                <div class="download-buttons-without-promotion-container">
+                                    <a class="btn download-button me-2"
+                                        href="@productXmlDataPath" target="_blank" rel="noopener noreferrer">
+                                        XML
+                                    </a>
 
-                                @if (IsRenderedInteractively)
+                                    @if (IsRenderedInteractively)
+                                    {
+                                        <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                            @onclick='() => CopyLinkToClipboardAndAnimateCopyButton(productPagePath)'>
+                                            <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+
+                                            <CopyConfirmationCheckmarkIcon
+                                                id="copyLinkButtonCheckmark"
+                                                Classes="copy-link-button-checkmark"
+                                                LineStroke="#FFFFFF" />
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                            data-product-id="@product.Id">
+
+                                            <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+
+                                            <CopyConfirmationCheckmarkIcon
+                                                id="copyLinkButtonCheckmark"
+                                                Classes="copy-link-button-checkmark"
+                                                LineStroke="#FFFFFF" />
+                                        </button> 
+                                    }
+                                </div>
+
+                                @if (_relatedGroupPromotionIds?.Count > 0)
                                 {
-                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
-                                        @onclick='() => CopyLinkToClipboardAndAnimateCopyButton(Path.Combine(BaseProductPagePath, $"product/productData/{Product.Id}"))'>
-                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
+                                    string relatedGroupPromotionIds = string.Join(',', _relatedGroupPromotionIds);
 
-                                        <CopyConfirmationCheckmarkIcon id="copyLinkButtonCheckmark" Classes="copy-link-button-checkmark" LineStroke="#FFFFFF" />
-                                    </button>
-                                }
-                                else
-                                {
-                                    <button id="copyLinkButton" class="btn download-button copy-link-button"
-                                        data-product-id="@Product.Id">
-
-                                        <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
-
-                                        <CopyConfirmationCheckmarkIcon
-                                            id="copyLinkButtonCheckmark"
-                                            Classes="copy-link-button-checkmark"
-                                            LineStroke="#FFFFFF" />
-
-                                        <svg id="copyLinkButtonCheckmark"
-                                            class="copy-link-button-checkmark"
-                                            viewBox="0 0 24 24">
-                                            <path d="M4 12 L10 18 L20 6"
-                                                fill="none"
-                                                stroke="#FFFFFF"
-                                                stroke-width="3"
-                                                stroke-linecap="round"
-                                                stroke-linejoin="round"/>
-                                        </svg>
+                                    <button id="openGroupPromotionRelatedProductsPopupButton"
+                                        class="btn download-button copy-link-button open-group-promotion-related-products-popup-button"
+                                        data-related-group-promotion-ids="@relatedGroupPromotionIds">
+                                        Related products 
                                     </button>
                                 }
                             </div>
@@ -90,11 +109,11 @@ else
                 <div class="images-column">
                     <div class="carousel-container">
 
-                        @if (AllCarouselContent.Count > 0)
+                        @if (_allCarouselContent.Count > 0)
                         {
                             <Carousel TItem="ProductImageInCarouselDisplayData"
                                 CarouselId="@CarouselId"
-                                Items="AllCarouselContent"
+                                Items="_allCarouselContent"
                                 TransitionMs="1000"
                                 AutoPlayOptions="TimeSpan.FromSeconds(6)"
                                 AdditionalIndicatorsListAttributes='new()
@@ -182,14 +201,14 @@ else
 
                             <b class="fw-bold">ЦЕНА:</b>
 
-                            @if (PriceData is not null)
+                            @if (priceData is not null)
                             {
                                 <span class="price-display-span">
-                                    @PriceData.DisplayPrice.Amount @GetPriceSuffixStringFromCurrency(PriceData.DisplayPrice.Currency) с ДДС
+                                    @priceData.DisplayPrice.Amount @GetPriceSuffixStringFromCurrency(priceData.DisplayPrice.Currency) с ДДС
 
-                                    @if (PriceData.SecondaryDisplayPrice is not null)
+                                    @if (priceData.SecondaryDisplayPrice is not null)
                                     {
-                                        DisplayPrice secondaryDisplayPrice = PriceData.SecondaryDisplayPrice.Value;
+                                        DisplayPrice secondaryDisplayPrice = priceData.SecondaryDisplayPrice.Value;
 
                                         <br />
                                         <span class="secondary-price-display-span">
@@ -201,24 +220,24 @@ else
                             else
                             {
                                 <span class="price-display-span">
-                                    @Product.Price @(Product.Currency is not null ? GetPriceSuffixStringFromCurrency(Product.Currency.Value) : string.Empty) с ДДС
+                                    @product.Price @(product.Currency is not null ? GetPriceSuffixStringFromCurrency(product.Currency.Value) : string.Empty) с ДДС
                                     <br />
                                     <span class="secondary-price-display-span">
-                                        (@Product.Price @(Product.Currency is not null ? GetPriceSuffixStringFromCurrency(Product.Currency.Value) : string.Empty))
+                                        (@product.Price @(product.Currency is not null ? GetPriceSuffixStringFromCurrency(product.Currency.Value) : string.Empty))
                                     </span>
                                 </span>
                             }
                         </div>
 
                         @{
-                            int? promotionPictureId = Product.AlertPictureId;
+                            int? promotionPictureId = product.AlertPictureId;
 
                             if (promotionPictureId is null || promotionPictureId <= 0)
                             {
-                                promotionPictureId = Product.PromotionPictureId;
+                                promotionPictureId = product.PromotionPictureId;
                             }
 
-                            bool isInfoPromotionActive = (Product.AlertExpireDate is null || Product.AlertExpireDate >= DateTime.Now);
+                            bool isInfoPromotionActive = (product.AlertExpireDate is null || product.AlertExpireDate >= DateTime.Now);
                         }
 
                         @if (promotionPictureId > 0 && isInfoPromotionActive)
@@ -228,11 +247,11 @@ else
                             </div>
                         }
 
-                        @if (ProductPromotions is not null && ProductPromotions.Count > 0)
+                        @if (productPromotions is not null && productPromotions.Count > 0)
                         {
                             <div class="promotions red-and-white-theme">
 
-                                @foreach (MOSTComputers.Models.Product.Models.Promotions.Promotion promotion in ProductPromotions)
+                                @foreach (MOSTComputers.Models.Product.Models.Promotions.Promotion promotion in productPromotions)
                                 {
                                     string? promotionTypeString = null;
 
@@ -341,8 +360,8 @@ else
                     </div>
                 </div>
             </div>
-        
-            @if (ProductSearchStringParts is not null && ProductSearchStringParts.Count > 0)
+
+            @if (productSearchStringParts is not null && productSearchStringParts.Count > 0)
             {
                 <div class="full-parent-width mb-2">
                     <h6>
@@ -352,11 +371,11 @@ else
 
                 <div class="full-parent-width mb-2">
                     <h5>
-                        @(Product.SearchString ?? "-")
+                        @(product.SearchString ?? "-")
                     </h5>
                 </div>
 
-                <ProductSearchStringOriginTable SearchStringOriginDataList="ProductSearchStringParts" />
+                <ProductSearchStringOriginTable SearchStringOriginDataList="productSearchStringParts" />
             }
 
             @{
@@ -364,9 +383,9 @@ else
 
                 List<ProductPropertyDisplayData> productLinks = new();
 
-                if (ProductProperties is not null)
+                if (productProperties is not null)
                 {
-                    productPropertiesCopy = new(ProductProperties);
+                    productPropertiesCopy = new(productProperties);
 
                     for (int i = 0; i < productPropertiesCopy.Count; i++)
                     {
@@ -416,6 +435,25 @@ else
 }
 
 @code {
+
+    public sealed class ItemData
+    {
+        public required string ProductPagePath { get; set; }
+        public required string ProductXmlDataPath { get; set; }
+
+        public bool ShowProductIdData { get; set; } = false;
+
+        public required Product Product { get; set; }
+        public ProductPriceData? PriceData { get; set; }
+
+        public List<ProductPropertyDisplayData>? ProductProperties { get; set; }
+        public List<ProductImageDisplayData>? ProductImages { get; set; }
+
+        public List<ProductRelatedGroupPromotionDisplayData>? ProductRelatedGroupPromotions { get; set; }
+        public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
+        public List<MOSTComputers.Models.Product.Models.Promotions.Promotion>? ProductPromotions { get; set; }
+    }
+
     public struct DisplayPrice
     {
         public required decimal Amount { get; init; }
@@ -458,6 +496,7 @@ else
 
     public sealed class ProductRelatedGroupPromotionDisplayData
     {
+        public required int PromotionId { get; init; }
         public required string HtmlContent { get; init; }
         public required string HtmlContentUrl { get; init; }
     }
@@ -472,48 +511,42 @@ else
 
     private bool IsRenderedInteractively => AssignedRenderMode != null;
 
-    [Parameter, EditorRequired] public required string BaseProductPagePath { get; set; }
+    [Parameter, EditorRequired] public required ItemData? Data { get; set; }
 
-    [Parameter] public bool UseNewModuleScriptLogic { get; set; } = false;
+    private List<int>? _relatedGroupPromotionIds = null;
 
-    [Parameter] public bool ShowProductIdData { get; set; } = false;
-
-    [Parameter] public Product? Product { get; set; }
-    [Parameter] public ProductPriceData? PriceData { get; set; }
-
-    [Parameter] public List<ProductPropertyDisplayData>? ProductProperties { get; set; }
-    [Parameter] public List<ProductImageDisplayData>? ProductImages { get; set; }
-
-    private List<ProductImageInCarouselDisplayData> AllCarouselContent = new();
-
-    [Parameter] public List<ProductRelatedGroupPromotionDisplayData>? ProductRelatedGroupPromotions { get; set; }
-    [Parameter] public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
-    [Parameter] public List<MOSTComputers.Models.Product.Models.Promotions.Promotion>? ProductPromotions { get; set; }
+    private List<ProductImageInCarouselDisplayData> _allCarouselContent = new();
 
     private IJSObjectReference? _jsModule = null;
 
     protected override void OnParametersSet()
     {
-        AllCarouselContent.Clear();
+        _allCarouselContent.Clear();
 
-        if (ProductRelatedGroupPromotions?.Count > 0)
+        if (Data == null) return;
+
+        if (Data.ProductRelatedGroupPromotions?.Count > 0)
         {
-            @foreach (ProductRelatedGroupPromotionDisplayData promotionDisplayData in ProductRelatedGroupPromotions)
+            @foreach (ProductRelatedGroupPromotionDisplayData promotionDisplayData in Data.ProductRelatedGroupPromotions)
             {
-                AllCarouselContent.Add(new()
+                _allCarouselContent.Add(new()
                 {
                     ImageSrcOrHtmlContent = promotionDisplayData.HtmlContent,
                     HtmlContentUrl = promotionDisplayData.HtmlContentUrl,
                     IsUsingHtmlContent = true,
                 });
+
+                _relatedGroupPromotionIds ??= new();
+
+                _relatedGroupPromotionIds.Add(promotionDisplayData.PromotionId);
             }
         }
 
-        if (ProductImages?.Count > 0)
+        if (Data.ProductImages?.Count > 0)
         {
-            @foreach (ProductImageDisplayData productImageDisplayData in ProductImages)
+            @foreach (ProductImageDisplayData productImageDisplayData in Data.ProductImages)
             {
-                AllCarouselContent.Add(new()
+                _allCarouselContent.Add(new()
                 {
                     ImageSrcOrHtmlContent = productImageDisplayData.ImageSrc,
                     IsUsingHtmlContent = false,

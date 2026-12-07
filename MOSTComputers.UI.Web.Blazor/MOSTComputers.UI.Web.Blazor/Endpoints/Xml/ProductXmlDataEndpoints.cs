@@ -28,6 +28,7 @@ public static class ProductXmlDataEndpoints
 
     private const string _allProductsResourceType = _rootResourceType + "/all";
     private const string _productsWithPromotionsResourceType = _rootResourceType + "/promotions";
+
     private static string GetProductsFromManufacturerResourceType(int manufacturerId)
     {
         return _rootResourceType + "/manufacturerId=" + manufacturerId.ToString();

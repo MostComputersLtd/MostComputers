@@ -1,4 +1,4 @@
-const 
+const carouselIndicatorName = "groupPromotionCarouselIndicator";
 
 const carouselTransitionTimeMsAttribute = "data-custom-carousel-transition-time-ms";
 const carouselGoToTransitionTimeMsAttribute = "data-custom-carousel-go-to-transition-time-ms";
@@ -7,6 +7,9 @@ const carouselAutoSlideIntervalIdAttribute = "data-custom-carousel-auto-slide-in
 const carouselAutoSlideIntervalTimeMsAttribute = "data-custom-carousel-auto-slide-interval-time-ms";
 const carouselDisplayedItemsAtOnceAttribute = "data-custom-carousel-items-displayed-at-once";
 const carouselItemHopsPerMoveAttribute = "data-custom-carousel-item-hops-per-move";
+
+const carouselIndicatorCarouselIdAttribute = "data-indicator-carousel-id";
+const carouselIndicatorIndexAttribute = "data-indicator-index";
 
 const carouselItemClass = "custom-carousel-slide";
 const activeItemClass = "active-carousel-item";
@@ -30,6 +33,13 @@ export function configureCarouselAutoSlideOnLoad(carouselId) {
     carousel.addEventListener("mouseenter", onCarouselMouseEnter);
     carousel.addEventListener("mouseleave", onCarouselMouseLeave);
 
+    const carouselIndicators = carousel.querySelectorAll(`[name='${carouselIndicatorName}']`);
+
+    for (const carouselIndicator of carouselIndicators) {
+
+        carouselIndicator.addEventListener("click", onCarouselIndicatorClick);
+    }
+
     startAutoSlide(carousel.id);
 }
 
@@ -45,6 +55,20 @@ function onCarouselMouseLeave(e) {
     const carousel = e.currentTarget;
 
     startAutoSlide(carousel.id);
+}
+
+function onCarouselIndicatorClick(e) {
+
+    const carouselIndicator = e.currentTarget;
+
+    const indicatorCarouselIdAttribute = carouselIndicator.getAttribute(carouselIndicatorCarouselIdAttribute);
+
+    const carousel = document.getElementById(indicatorCarouselIdAttribute);
+
+    const indicatorIndexAttribute = carouselIndicator.getAttribute(carouselIndicatorIndexAttribute);
+    const indicatorIndex = parseInt(indicatorIndexAttribute);
+
+    goToMultiItem(carousel.id, indicatorIndex);
 }
 
 export function startAutoSlide(carouselId) {
@@ -112,11 +136,11 @@ function next(carouselId) {
     const displayedItemsAtOnceString = carousel.getAttribute(carouselDisplayedItemsAtOnceAttribute);
     const itemHopsPerMoveString = carousel.getAttribute(carouselItemHopsPerMoveAttribute);
 
-    const transitionTimeMs = getNumberOrDefaultFromStringMultiItem(transitionTimeMsString);
-    const displayedItemsAtOnce = getNumberOrDefaultFromStringMultiItem(displayedItemsAtOnceString, 1);
-    const itemHopsPerMove = getNumberOrDefaultFromStringMultiItem(itemHopsPerMoveString, 1);
+    const transitionTimeMs = getNumberOrDefaultFromString(transitionTimeMsString);
+    const displayedItemsAtOnce = getNumberOrDefaultFromString(displayedItemsAtOnceString, 1);
+    const itemHopsPerMove = getNumberOrDefaultFromString(itemHopsPerMoveString, 1);
 
-    const allRelatedItems = getItemsToMoveForwardMultiItem(carouselItems, itemHopsPerMove, displayedItemsAtOnce);
+    const allRelatedItems = getItemsToMoveForward(carouselItems, itemHopsPerMove, displayedItemsAtOnce);
 
     allRelatedItems.forEach((item, i) => {
         const offset = i;
@@ -142,7 +166,7 @@ function next(carouselId) {
 
     const firstActiveElement = allRelatedItems[itemHopsPerMove];
 
-    setActiveIndicatorForItemMultiItem(carousel, displayedItemsAtOnce, carouselItems.indexOf(firstActiveElement));
+    setActiveIndicatorForItem(carousel, displayedItemsAtOnce, carouselItems.indexOf(firstActiveElement));
 
     carousel.setAttribute("aria-activedescendant", firstActiveElement.id);
 }
@@ -157,11 +181,11 @@ function prev(carouselId) {
     const displayedItemsAtOnceString = carousel.getAttribute(carouselDisplayedItemsAtOnceAttribute);
     const itemHopsPerMoveString = carousel.getAttribute(carouselItemHopsPerMoveAttribute);
 
-    const transitionTimeMs = getNumberOrDefaultFromStringMultiItem(transitionTimeMsString);
-    const displayedItemsAtOnce = getNumberOrDefaultFromStringMultiItem(displayedItemsAtOnceString, 1);
-    const itemHopsPerMove = getNumberOrDefaultFromStringMultiItem(itemHopsPerMoveString, 1);
+    const transitionTimeMs = getNumberOrDefaultFromString(transitionTimeMsString);
+    const displayedItemsAtOnce = getNumberOrDefaultFromString(displayedItemsAtOnceString, 1);
+    const itemHopsPerMove = getNumberOrDefaultFromString(itemHopsPerMoveString, 1);
 
-    const allRelatedItems = getItemsToMoveBackwardsMultiItem(carouselItems, itemHopsPerMove, displayedItemsAtOnce);
+    const allRelatedItems = getItemsToMoveBackwards(carouselItems, itemHopsPerMove, displayedItemsAtOnce);
 
     allRelatedItems.forEach((item, i) => {
         const offset = i - itemHopsPerMove;
@@ -187,7 +211,7 @@ function prev(carouselId) {
 
     const firstActiveElement = allRelatedItems[0];
 
-    setActiveIndicatorForItemMultiItem(carousel, displayedItemsAtOnce, carouselItems.indexOf(firstActiveElement));
+    setActiveIndicatorForItem(carousel, displayedItemsAtOnce, carouselItems.indexOf(firstActiveElement));
 
     carousel.setAttribute("aria-activedescendant", firstActiveElement.id);
 }
@@ -202,15 +226,15 @@ function goToMultiItem(carouselId, firstItemIndex) {
     const goToTransitionTimeMsString = carousel.getAttribute(carouselGoToTransitionTimeMsAttribute);
     const displayedItemsAtOnceString = carousel.getAttribute(carouselDisplayedItemsAtOnceAttribute);
 
-    const transitionTimeMs = getNumberOrDefaultFromStringMultiItem(transitionTimeMsString);
-    const goToTransitionTimeMs = getNumberOrDefaultFromStringMultiItem(goToTransitionTimeMsString);
-    const displayedItemsAtOnce = getNumberOrDefaultFromStringMultiItem(displayedItemsAtOnceString, 1);
+    const transitionTimeMs = getNumberOrDefaultFromString(transitionTimeMsString);
+    const goToTransitionTimeMs = getNumberOrDefaultFromString(goToTransitionTimeMsString);
+    const displayedItemsAtOnce = getNumberOrDefaultFromString(displayedItemsAtOnceString, 1);
 
     const actualTransitionTimeMs = goToTransitionTimeMs != 0 ? goToTransitionTimeMs : transitionTimeMs;
 
     if (carouselItems.length <= 1) return;
 
-    const activeItems = getActiveItemsOrderedLTRMultiItem(carouselItems);
+    const activeItems = getActiveItemsOrderedLTR(carouselItems);
 
     activeItems.forEach((item) => {
         item.style.zIndex = 1
@@ -298,7 +322,7 @@ function goToMultiItem(carouselId, firstItemIndex) {
             item.style.transform = `translateX(${i * 100}%)`;
         });
 
-        setActiveIndicatorAtMultiItem(carousel, targetPageIndex);
+        setActiveIndicatorAt(carousel, targetPageIndex);
 
         return;
     }
@@ -331,10 +355,10 @@ function goToMultiItem(carouselId, firstItemIndex) {
         item.style.transform = `translateX(${i * 100}%)`;
     });
 
-    setActiveIndicatorAtMultiItem(carousel, targetPageIndex);
+    setActiveIndicatorAt(carousel, targetPageIndex);
 }
 
-function getActiveItemsOrderedLTRMultiItem(carouselItems) {
+function getActiveItemsOrderedLTR(carouselItems) {
 
     const items = [];
 
@@ -360,7 +384,7 @@ function getActiveItemsOrderedLTRMultiItem(carouselItems) {
     });
 }
 
-function getItemsToMoveForwardMultiItem(carouselItems, hopsInMove, visibleItems) {
+function getItemsToMoveForward(carouselItems, hopsInMove, visibleItems) {
 
     const items = [];
 
@@ -407,7 +431,7 @@ function getItemsToMoveForwardMultiItem(carouselItems, hopsInMove, visibleItems)
     return items;
 }
 
-function getItemsToMoveBackwardsMultiItem(carouselItems, hopsInMove, visibleItems) {
+function getItemsToMoveBackwards(carouselItems, hopsInMove, visibleItems) {
 
     const items = [];
 
@@ -464,13 +488,13 @@ export function resizeCarousel(carouselId, newDisplayedItemsAtOnce) {
 
     const displayedItemsAtOnceString = carousel.getAttribute(carouselDisplayedItemsAtOnceAttribute);
 
-    const displayedItemsAtOnce = getNumberOrDefaultFromStringMultiItem(displayedItemsAtOnceString, 1);
+    const displayedItemsAtOnce = getNumberOrDefaultFromString(displayedItemsAtOnceString, 1);
 
     if (displayedItemsAtOnce === newDisplayedItemsAtOnce) return;
 
     const differenceBetweenOldAndNewItems = newDisplayedItemsAtOnce - displayedItemsAtOnce;
 
-    var activeItems = getActiveItemsOrderedLTRMultiItem(carouselItems);
+    var activeItems = getActiveItemsOrderedLTR(carouselItems);
 
     carousel.setAttribute(carouselDisplayedItemsAtOnceAttribute, newDisplayedItemsAtOnce);
 
@@ -546,6 +570,7 @@ export function resizeCarousel(carouselId, newDisplayedItemsAtOnce) {
     carouselList.innerHTML = "";
 
     for (var i = 0; i < indicatorPagesCount; i++) {
+
         const indicator = firstIndicator.cloneNode(true);
 
         const startIndex = i * newDisplayedItemsAtOnce;
@@ -555,19 +580,15 @@ export function resizeCarousel(carouselId, newDisplayedItemsAtOnce) {
             indicator.classList.add(activeIndicatorClass);
         }
 
-        indicator.id = `carousel-option-${i}`;
+        indicator.setAttribute(carouselIndicatorIndexAttribute, startIndex);
 
-        indicator.onclick = null;
-
-        indicator.addEventListener("click", function () {
-            goToMultiItem(carouselId, startIndex);
-        });
+        indicator.addEventListener("click", onCarouselIndicatorClick);
 
         carouselList.appendChild(indicator);
     }
 }
 
-function getCarouselIndicatorsMultiItem(carousel) {
+function getCarouselIndicators(carousel) {
 
     const carouselList = carousel.querySelector(`.${carouselIndicatorsListClass}`);
 
@@ -576,16 +597,16 @@ function getCarouselIndicatorsMultiItem(carousel) {
     return carouselIndicators;
 }
 
-function setActiveIndicatorForItemMultiItem(carousel, displayedItemsAtOnce, index) {
+function setActiveIndicatorForItem(carousel, displayedItemsAtOnce, index) {
 
     const targetPageIndex = Math.floor(index / displayedItemsAtOnce);
 
-    setActiveIndicatorAtMultiItem(carousel, targetPageIndex);
+    setActiveIndicatorAt(carousel, targetPageIndex);
 }
 
-function setActiveIndicatorAtMultiItem(carousel, index) {
+function setActiveIndicatorAt(carousel, index) {
 
-    const carouselIndicators = getCarouselIndicatorsMultiItem(carousel);
+    const carouselIndicators = getCarouselIndicators(carousel);
 
     if (index < 0 || index >= carouselIndicators.length) return;
 
@@ -604,7 +625,7 @@ function setActiveIndicatorAtMultiItem(carousel, index) {
     carouselIndicators[index].classList.add(activeIndicatorClass);
 }
 
-function getNumberOrDefaultFromStringMultiItem(stringValue, defaultValue = 0) {
+function getNumberOrDefaultFromString(stringValue, defaultValue = 0) {
 
     if (stringValue == null && stringValue != "") return defaultValue;
 

@@ -1,12 +1,13 @@
 ﻿@page "/"
 @using MOSTComputers.Models.Product.Models
+@using MOSTComputers.Models.Product.Models.Promotions.Groups
 @using MOSTComputers.Services.Currencies.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.ProductImages.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Products.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts
+@using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
 @using MOSTComputers.UI.Web.Client2.Components.Home
-@using Microsoft.AspNetCore.Mvc
 @using static MOSTComputers.UI.Web.Client2.Components.Home.HomePageComponentEndpoints
 
 @inject ICategoryService CategoryService
@@ -15,18 +16,32 @@
 @inject IProductSearchService ProductSearchService
 @inject IProductImageFileReadService ProductImageFileReadService
 @inject IPromotionService PromotionService
+@inject IGroupPromotionReadService GroupPromotionService
+@inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
 @inject ICurrencyVATPercentageProvider CurrencyVATPercentageProvider
 @inject ICurrencyVATService CurrencyVATService
 @inject ICurrencyConversionService CurrencyConversionService
 
 <PageTitle>Home</PageTitle>
 
+<HeadContent>
+    <meta name="description"
+        content="МОСТ Компютърс ООД е създадена през 1990 година. Компанията е водещ дистрибутор на хардуер и софтуер като предлага търговия на едро с всички видове компоненти за компютри и периферия. " />
+
+    <meta name="keywords" content="MOST Computers, МОСТ Компютърс, компютри, компоненти, лаптопи, сървъри, принтери, консумативи, цени" />
+    <meta name="robots" content="INDEX,FOLLOW">
+
+    <link href="@Assets["_content/MOSTComputers.UI.Web.Common/css/ScopeHtmlAndBodyHeightToViewport.css"]" rel="stylesheet" />
+
+    <script type="module" src="@Assets[_pageScriptUrl]"></script>
+</HeadContent>	
+
 <div class="index-page">
     <div id="groupPromotionsCarouselContainer" class="group-promotions-carousel-container">
-        @await Component.InvokeAsync(GroupPromotionCarouselViewComponent.ComponentPath, new {
-            carouselId = "groupPromotionsCarousel",
-            viewportItemsCount = 3
-        })
+        @if (_groupPromotionCarouselData != null)
+        {
+            <GroupPromotionCarousel Data="_groupPromotionCarouselData" />
+        }
     </div>
 
     <div class="product-search-container">
@@ -70,13 +85,19 @@
 
             <li class="product-search-list-item">
 
-                <input id="productTableAvaliableOnlyCheckbox" class="product-search-available-only-checkbox" type="checkbox" aria-label="Available only" />
+                <input id="productTableAvaliableOnlyCheckbox"
+                    class="product-search-available-only-checkbox"
+                    type="checkbox"
+                    aria-label="Available only" />
+
                 <label for="productTableAvaliableOnlyCheckbox">Само налични</label>
             </li>
 
             <li class="product-search-list-item product-search-sorting-list-item">
 
-                <button id="productSearchSortingButton" class="product-search-sorting-button" aria-label="Sort">Сортирай по</button>
+                <button id="productSearchSortingButton" class="product-search-sorting-button" aria-label="Sort">
+                    Сортирай по
+                </button>
 
                 <ul id="productSearchSortingOptionsList" class="product-search-sorting-options-list">
 
@@ -192,24 +213,26 @@
     <div id="productListBottomIndicator" class="product-list-bottom-indicator"></div>
 </div>
 
-<dialog id="productDataDialog" class="popup-dialog" closedBy="any"
-    style="margin-left: 5vw; margin-right: 5vw; margin-top: 5vh; margin-bottom: 5vh;">
-    <div id="productDataDialogContent" class="popup-content"
-         style="width: calc(100vw - 5vw - 5vw); height: calc(100vh - 5vh - 5vh);">
-    </div>
-</dialog>
+<div id="productDataPopupContainer">
+</div>
 
-@Html.AntiForgeryToken()
+<AntiforgeryToken />
 
 @code {
 
     [SupplyParameterFromQuery(Name = "page")]
     public string? PageNumber { get; set; }
 
+    private const string _pageScriptUrl = "js/Pages/Home/Home.js";
+
+    private const string _groupPromotionsCarouselId = "groupPromotionsCarousel";
+
     private List<Category> _categoriesInSelect = new();
     private List<Manufacturer> _manufacturersInSelect = new();
 
     private List<ProductList.ProductDisplayData> _products = new();
+
+    private GroupPromotionCarousel.CarouselData _groupPromotionCarouselData = default!;
 
     protected override async Task OnInitializedAsync()
     {
@@ -231,5 +254,77 @@
             CurrencyVATPercentageProvider,
             CurrencyVATService,
             CurrencyConversionService);
+
+        _groupPromotionCarouselData = await GetGroupPromotionCarouselDataAsync(_groupPromotionsCarouselId);
+    }
+
+    private async Task<GroupPromotionCarousel.CarouselData> GetGroupPromotionCarouselDataAsync(string carouselId)
+    {
+        List<GroupPromotionContent> groupPromotionContents
+            = await GroupPromotionService.GetAllActiveAndNotExpiredDuringGivenDateTimeAsync(DateTime.Now);
+
+        List<int> promotionIds = groupPromotionContents.Select(x => x.Id)
+            .ToList();
+
+        List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
+            = await GroupPromotionImageFileDataService.GetAllInPromotionsAsync(promotionIds);
+
+        List<GroupPromotionContent> groupPromotionsOrdered = [];
+
+        foreach (GroupPromotionContent groupPromotionContent in groupPromotionContents)
+        {
+            if (groupPromotionContent.MemberOfDefaultGroup == true)
+            {
+                groupPromotionsOrdered.Add(groupPromotionContent);
+            }
+        }
+
+        groupPromotionsOrdered.Sort((promo1, promo2) =>
+        {
+            int promo1Priority = promo1.DefaultGroupPriority ?? int.MaxValue;
+            int promo2Priority = promo2.DefaultGroupPriority ?? int.MaxValue;
+
+            return promo1Priority.CompareTo(promo2Priority);
+        });
+
+        int index = 0;
+
+        List<GroupPromotionCarousel.CarouselItemData> carouselItems = new();
+
+        foreach (GroupPromotionContent groupPromotionContent in groupPromotionsOrdered)
+        {
+            int groupId = groupPromotionContent.GroupId ?? -1;
+
+            IEnumerable<GroupPromotionImageFileData>? imageFilesForPromotion = promotionImageFiles
+                .FirstOrDefault(x => x.Key == groupPromotionContent.Id);
+
+            if (imageFilesForPromotion == null || !imageFilesForPromotion.Any()) continue;
+
+            foreach (GroupPromotionImageFileData image in imageFilesForPromotion)
+            {
+                carouselItems.Add(new()
+                {
+                    ImageUrls = [$"api/promotionGroup/imageFiles/{image.Id}"],
+                    PromotionId = groupPromotionContent.Id,
+                    PromotionGroupId = groupId,
+                });
+
+                index++;
+            }
+        }
+
+        GroupPromotionCarousel.CarouselData model = new()
+        {
+            CarouselId = carouselId,
+            Items = carouselItems,
+            DisplayedItemsCount = 3,
+            ItemHopsPerMove = 1,
+            TransitionMs = 1200,
+            GoToTransitionMs = 400,
+            AllowAutoSlide = true,
+            AutoSlideIntervalMs = 5000,
+        };
+
+        return model;
     }
 }

@@ -1,9 +1,15 @@
 import * as antiforgeryUtils from "/_content/MOSTComputers.UI.Web.Common/js/Common/AntiforgeryUtils.js";
+import * as conversionUtils from "/_content/MOSTComputers.UI.Web.Common/js/Common/ConversionUtils.js";
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
+import * as popupFullScreenButton from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/PopupFullScreenButton.js";
+import * as carouselModule from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Carousel.js";
+import * as productData from "/_content/MOSTComputers.UI.Web.Common/js/Product/ProductData.js";
 import * as groupPromotionCarousel from "./GroupPromotionCarousel.js";
 
 const productListId = "productList";
-const productDataDialogId = "productDataDialog";
 
+const productDataPopupContainerId = "productDataPopupContainer";
+const productDataDialogId = "productDataDialog";
 const productDataDialogContentId = "productDataDialogContent"
 const productDataDialogCarouselId = "productDataCarousel";
 
@@ -64,6 +70,16 @@ const ProductSearchSortingOptions = Object.freeze({
     Alphabetically: 4
 });
 
+const throttleSearchMoreTimeoutMilliseconds = 200;
+
+let allowedToStartLoading = false;
+let loadingMoreProducts = false;
+let lastLoadStartTime = 0;
+
+let currentPageNumber = 1;
+
+const rootMarginForBottomOfPageInPixels = 300;
+
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initEvents);
 }
@@ -95,7 +111,7 @@ function initEvents() {
     const downloadXmlForSelectionButton = document.getElementById(downloadXmlForSelectionButtonId);
     const downloadXmlForAllProductsButton = document.getElementById(downloadXmlForAllProductsButtonId);
     
-    const productDataDialogContent = document.getElementById(productDataDialogContentId);
+    // const productDataDialogContent = document.getElementById(productDataDialogContentId);
 
     categorySelect.addEventListener("change", onCategorySelectChanged);
     manufacturerSelect.addEventListener("change", onManufacturerSelectChanged);
@@ -112,9 +128,9 @@ function initEvents() {
     downloadXmlForSelectionButton.addEventListener("click", downloadXmlForSelection)
     downloadXmlForAllProductsButton.addEventListener("click", downloadXmlForAllProducts)
 
-    productDataDialogContent.addEventListener("click", function (e) {
-        e.stopPropagation();
-    });
+    // productDataDialogContent.addEventListener("click", function (e) {
+    //     e.stopPropagation();
+    // });
 
     const productListBottomIndicator = document.getElementById(productListBottomIndicatorId);
 
@@ -139,9 +155,32 @@ function initItemEvents(productListItems) {
     }
 }
 
+function handleVisibilityChange() {
+
+    if (document.hidden) {
+
+        groupPromotionCarousel.stopAutoSlide(groupPromotionsCarouselId);
+    }
+    else {
+        groupPromotionCarousel.startAutoSlide(groupPromotionsCarouselId);
+    }
+
+    const productDataPopupContainer = document.getElementById(productDataPopupContainerId);
+
+    const productDataDialog = productDataPopupContainer.querySelector("dialog");
+
+    if (!productDataDialog) return;
+
+    const productDataDialogCarousel = productDataDialog.querySelector(`[name='${carouselModule.carouselName}']`);
+
+    if (!productDataDialogCarousel) return;
+
+    productData.onDocumentVisibilityChange(productDataDialogCarousel);
+}
+
 let lastSizeLevel = getCurrentWindowSizeLevel();
 
-function handleWindowResize() {
+async function handleWindowResize() {
 
     const sizeLevel = getCurrentWindowSizeLevel();
 
@@ -154,45 +193,18 @@ function handleWindowResize() {
         lastSizeLevel = sizeLevel;
     }
 
-    const productDataDialogCarousel = document.getElementById(productDataDialogCarouselId);
+    const productDataPopupContainer = document.getElementById(productDataPopupContainerId);
+
+    const productDataDialog = productDataPopupContainer.querySelector("dialog");
+
+    if (!productDataDialog) return;
+
+    const productDataDialogCarousel = productDataDialog.querySelector(`[name='${carouselModule.carouselName}']`);
 
     if (!productDataDialogCarousel) return;
 
-    resizeHtmlContentInCarousel(productDataDialogCarousel);
+    await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
-
-function handleVisibilityChange() {
-
-    const productDataDialog = document.getElementById(productDataDialogCarouselId);
-
-    if (document.hidden) {
-
-        groupPromotionCarousel.stopAutoSlide(groupPromotionsCarouselId);
-
-        if (productDataDialog != null)
-        {
-            stopAutoSlide(productDataDialogCarouselId);
-        }
-    }
-    else {
-        groupPromotionCarousel.startAutoSlide(groupPromotionsCarouselId);
-
-        if (productDataDialog != null)
-        {
-            startAutoSlide(true, productDataDialogCarouselId);
-        }
-    }
-}
-
-const throttleSearchMoreTimeoutMilliseconds = 200;
-
-let allowedToStartLoading = false;
-let loadingMoreProducts = false;
-let lastLoadStartTime = 0;
-
-let currentPageNumber = 1;
-
-const rootMarginForBottomOfPageInPixels = 300;
 
 function addObserverToSearchMoreProductsWhenWeReachBottom(productListBottomIndicator) {
 
@@ -637,13 +649,13 @@ async function setManufacturersForCategory() {
 
     const categorySelect = document.getElementById(categorySelectId);
 
-    const categoryId = getNumberOrNullFromString(categorySelect.value);
+    const categoryId = conversionUtils.getNumberOrNullFromString(categorySelect.value);
 
     let url = "/components/home/search/manufacturers/";
 
     if (categoryId != null) {
 
-        url += `&categoryId=${categoryId}`;
+        url += `${categoryId}`;
     }
 
     const response = await fetch(url, {
@@ -702,10 +714,10 @@ function getProductSearchOptions(pageNumber = null) {
     const selectAvailableProductsOnlyString = productStatusCheckbox.checked;
     const sortingMethodString = sortingButton.getAttribute(sortingButtonSelectedSortingMethodAttribute);
 
-    const categoryId = getNumberOrNullFromString(categoryIdString);
-    const manufacturerId = getNumberOrNullFromString(manufacturerIdString);
+    const categoryId = conversionUtils.getNumberOrNullFromString(categoryIdString);
+    const manufacturerId = conversionUtils.getNumberOrNullFromString(manufacturerIdString);
     const selectAvailableProductsOnly = selectAvailableProductsOnlyString === true;
-    const sortingMethod = getNumberOrNullFromString(sortingMethodString);
+    const sortingMethod = conversionUtils.getNumberOrNullFromString(sortingMethodString);
     const pageNumberParsed = getNumberOrNull(pageNumber);
 
     return {
@@ -724,84 +736,55 @@ async function openProductDataDialogWithData(e) {
 
     const productId = itemOpenProductDataPopupButton.getAttribute(itemOpenProductDataPopupButtonProductIdAttribute);
 
-    const productDataDialog = document.getElementById(productDataDialogId);
-
-    const response = await getContentOfProductDataDialog(productId);
+    const response = await getProductDataPopup(productId);
 
     if (!response.ok) return;
 
-    const productDataHtml = await response.text();
+    const productDataPopupHtml = await response.text();
 
-    const productDataDialogContent = document.getElementById(productDataDialogContentId);
+    const productDataPopupContainer = document.getElementById(productDataPopupContainerId);
 
-    if (productDataDialogContent) {
-        productDataDialogContent.innerHTML = productDataHtml;
-    }
+    productDataPopupContainer.innerHTML = productDataPopupHtml;
 
-    const productDataDialogCarousel = document.getElementById(productDataDialogCarouselId);
+    const productDataDialog = productDataPopupContainer.querySelector("dialog");
 
-    if (productDataDialogCarousel) {
+    popup.attachCloseEvents(productDataDialog, onProductDataDialogClose);
+    popupFullScreenButton.attachFullScreenButtonEvent(productDataDialog);
 
-        requestAnimationFrame(function ()
-        {
-            startAutoSlide(true, productDataDialogCarouselId);
+    const productDataDialogCarousel = productDataDialog.querySelector(`[name='${carouselModule.carouselName}']`);
 
-            productDataDialog.addEventListener("close", function () {
-                stopAutoSlide(productDataDialogCarouselId);
-            });
-
-            productDataDialog.addEventListener("cancel", function () {
-                stopAutoSlide(productDataDialogCarouselId);
-            });
-        });
-    }
+    await productData.initEventsAndCarousel(productDataDialogCarousel);
 
     productDataDialog.showModal();
 
-    resizeHtmlContentInCarousel(productDataDialogCarousel)
+    await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
 
-function closeProductDataDialog()
-{
-    const productDataDialog = document.getElementById(productDataDialogId);
+function onProductDataDialogClose(e) {
 
-    if (!productDataDialog) return;
+    const productDataDialog = e.currentTarget;
 
-    stopAutoSlide(productDataDialogCarouselId);
+    const carousel = productDataDialog.querySelector(`[name='${carouselModule.carouselName}']`);
 
-    productDataDialog.close();
+    if (carousel) {
+
+        carouselModule.stopAutoSlide(carousel);
+    }
 }
 
-async function getContentOfProductDataDialog(productId) {
+async function getProductDataPopup(productId) {
 
-    return await fetch("/Index" + `?handler=GetProductData&productId=${productId}`,
+    let url = `/components/home/productDataPopup/${productId}`;
+
+    return await fetch(url,
     {
         method: "GET",
         headers: {
-            "Content-Type": "application/json"
+            "Accept": "text/html"
         }
     }); 
 }
 
-function getAntiforgeryTokenValue() {
-    return document.querySelector('input[type = "hidden"][name = "__RequestVerificationToken"]').value;
-}
-
 function getNumberOrNull(numberValue) {
     return typeof numberValue === "number" ? numberValue : null;
-}
-
-function getNumberOrNullFromString(stringValue) {
-
-    if (stringValue == null || stringValue === "") return null;
-
-    var output = null;
-
-    const parsedNumber = parseInt(stringValue);
-
-    if (!isNaN(parsedNumber)) {
-        output = parsedNumber;
-    }
-
-    return output;
 }

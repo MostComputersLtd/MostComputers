@@ -3,12 +3,15 @@
 	string ariaSelected = ItemData.IsActive ? "selected" : string.Empty;
 }
 
-<button id="carousel-option-@ItemData.Index"
+<button
+    name="groupPromotionCarouselIndicator"
 	class="group-promotions-carousel-indicator @activeClass"
 	role="option"
 	aria-label="Go to slide @(ItemData.Index + 1)"
 	aria-selected="@ariaSelected"
-	onclick="goToMultiItem('@ItemData.CarouselId', @ItemData.Index)"></button>
+    data-indicator-carousel-id="@ItemData.CarouselId"
+    data-indicator-index="@ItemData.Index">
+</button>
 
 @code {
 
