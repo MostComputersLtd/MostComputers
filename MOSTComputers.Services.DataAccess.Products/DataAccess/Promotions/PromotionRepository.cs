@@ -46,7 +46,7 @@ internal sealed class PromotionRepository : IPromotionRepository
         const string getAllActiveQuery =
             $"""
             SELECT * FROM {PromotionsTableName} WITH (NOLOCK)
-            WHERE {ActiveColumnName} = 1;
+            WHERE {ActiveColumnName} = 0;
             """;
 
         using TransactionScope transactionScope = new(TransactionScopeOption.Suppress, TransactionScopeAsyncFlowOption.Enabled);
@@ -97,7 +97,7 @@ internal sealed class PromotionRepository : IPromotionRepository
         const string getAllActiveForSelectionOfProductsQuery =
             $"""
             SELECT * FROM {PromotionsTableName} WITH (NOLOCK)
-            WHERE {ActiveColumnName} = 1
+            WHERE {ActiveColumnName} = 0
             AND {ProductIdColumnName} IN @productIds
             """;
 
@@ -152,7 +152,7 @@ internal sealed class PromotionRepository : IPromotionRepository
             $"""
             SELECT * FROM {PromotionsTableName} WITH (NOLOCK)
             WHERE {ProductIdColumnName} = @productId
-            AND {ActiveColumnName} = 1;
+            AND {ActiveColumnName} = 0;
             """;
 
         var parameters = new { productId };
