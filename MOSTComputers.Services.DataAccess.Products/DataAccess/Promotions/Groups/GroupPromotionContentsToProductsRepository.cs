@@ -5,6 +5,7 @@ using MOSTComputers.Services.DataAccess.Common;
 using MOSTComputers.Services.DataAccess.Products.Configuration;
 using MOSTComputers.Services.DataAccess.Products.DataAccess.Promotions.Groups.Contracts;
 using System.Data;
+using static MOSTComputers.Services.DataAccess.Products.Utils.QueryUtils;
 using static MOSTComputers.Services.DataAccess.Products.Utils.TableAndColumnNameUtils;
 using static MOSTComputers.Services.DataAccess.Products.Utils.TableAndColumnNameUtils.GroupPromotionContentsToProductsTable;
 
@@ -87,15 +88,20 @@ internal sealed class GroupPromotionContentsToProductsRepository : IGroupPromoti
             ORDER BY {PromotionIdColumnName}, {ProductIdColumnName};
             """;
 
-        var parameters = new
-        {
-            promotionIds = promotionIds,
-        };
-
         using SqlConnection connection = new(_connectionStringProvider.ConnectionString);
 
         IEnumerable<PromotionContentsToProductsBinding> promotionContentsToProductBindings
-            = await connection.QueryAsync<PromotionContentsToProductsBinding>(query, parameters, commandType: CommandType.Text);
+            = await ExecuteListQueryWithParametersInChunksAsync(
+                promotionIdsChunk =>
+                {
+                    var parameters = new
+                    {
+                        promotionIds = promotionIdsChunk,
+                    };
+
+                    return connection.QueryAsync<PromotionContentsToProductsBinding>(query, parameters, commandType: CommandType.Text);
+                },
+                promotionIds.ToList());
 
         Dictionary<int, List<int>> productIdsForPromotions = new();
 
@@ -158,17 +164,22 @@ internal sealed class GroupPromotionContentsToProductsRepository : IGroupPromoti
             FROM {GroupPromotionContentsToProductsTableName} WITH (NOLOCK)
             WHERE {ProductIdColumnName} IN @productIds
             ORDER BY {ProductIdColumnName}, {PromotionIdColumnName};
-            """;
-
-        var parameters = new
-        {
-            productIds = productIds,
-        };
+            """; 
 
         using SqlConnection connection = new(_connectionStringProvider.ConnectionString);
 
         IEnumerable<PromotionContentsToProductsBinding> promotionContentsToProductBindings
-            = await connection.QueryAsync<PromotionContentsToProductsBinding>(query, parameters, commandType: CommandType.Text);
+            = await ExecuteListQueryWithParametersInChunksAsync(
+                productIdsChunk =>
+                {
+                    var parameters = new
+                    {
+                        productIds = productIdsChunk,
+                    };
+
+                    return connection.QueryAsync<PromotionContentsToProductsBinding>(query, parameters, commandType: CommandType.Text);
+                },
+                productIds.ToList());
 
         Dictionary<int, List<int>> promotionIdsForProducts = new();
 

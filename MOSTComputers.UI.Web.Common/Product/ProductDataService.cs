@@ -24,6 +24,7 @@ public sealed class ProductDataService
         public required string ProductXmlDataUrl { get; init; }
         public required bool ShowProductIdData { get; init; }
 
+        public required Func<Models.Product.Models.Product, string?> GetInfoPromotionPictureUrl { get; init; }
         public required Func<ProductImageFileData, string> GetProductImageUrl { get; init; }
         public required Func<GroupPromotionImageFileData, string> GetGroupPromotionImageUrl { get; init; }
         public required Func<GroupPromotionContent, string> GetGroupPromotionHtmlUrl { get; init; }
@@ -33,7 +34,7 @@ public sealed class ProductDataService
         IProductService productService,
         IProductCharacteristicService productCharacteristicService,
         IProductPropertyCrudService productPropertyService,
-        IProductImageFileService productImageFileService,
+        IProductImageFileReadService productImageFileService,
         IPromotionService promotionService,
         IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
         IGroupPromotionReadService groupPromotionService,
@@ -122,7 +123,9 @@ public sealed class ProductDataService
 
                 productRelatedGroupPromotions.Add(productPromotionDisplayData);
             }
-        }
+        } 
+
+        string? infoPromotionPictureUrl = dependancies.GetInfoPromotionPictureUrl(product);
 
         List<Models.Product.Models.Promotions.Promotion> promotions
             = await promotionService.GetAllActiveForProductAsync(product.Id);
@@ -148,6 +151,7 @@ public sealed class ProductDataService
             ProductXmlDataPath = dependancies.ProductXmlDataUrl,
             ShowProductIdData = dependancies.ShowProductIdData,
             Product = product,
+            InfoPromotionPictureUrl = infoPromotionPictureUrl,
             PriceData = productPriceData,
             ProductProperties = propertiesInData,
             ProductImages = productImagesInData,

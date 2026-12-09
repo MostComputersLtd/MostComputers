@@ -1,9 +1,85 @@
+html {
+    font-size: 14px;
+}
+
+html, body {
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    margin: 0px;
+}
+
+@media (min-width: 768px) {
+    html {
+        font-size: 16px;
+    }
+}
+
 *, ::after, ::before {
     box-sizing: border-box;
 }
 
+h1, h2, h3, h4, h5, h6 {
+    margin: 0px;
+}
+
 h1:focus {
     outline: none;
+}
+
+p {
+    padding: 0px;
+    margin: 0px;
+}
+
+.fw-bold {
+    font-weight: 700!important;
+}
+
+.btn {
+    display: inline-block;
+    font-weight: 400;
+    line-height: 1.5;
+    color: #212529;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    user-select: none;
+    background-color: transparent;
+    border: 1px solid transparent;
+    padding: .375rem .75rem;
+    font-size: 1rem;
+    border-radius: .25rem;
+    transition: color .15s ease-in-out, background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out;
+}
+
+a, .btn-link {
+    color: #006bb7;
+}
+
+    a:hover, .btn-link:hover {
+        color: #0A58CA;
+    }
+
+.btn:focus {
+    outline: 0;
+}
+
+.btn-primary {
+    color: #FFFFFF;
+    background-color: #1b6ec2;
+    border-color: #1861ac;
+}
+
+.btn-secondary {
+    color: #FFFFFF;
+    background-color: #6C757D;
+    border-color: #6C757D;
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem #FFFFFF, 0 0 0 0.25rem #258CFB;
 }
 
 .valid.modified:not([type=checkbox]) {
@@ -39,4 +115,116 @@ h1:focus {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
+}
+
+.full-parent-width {
+    width: 100%
+}
+
+.full-parent-height {
+    height: 100%
+}
+
+.input-number-remove-spinners::-webkit-outer-spin-button,
+.input-number-remove-spinners::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+}
+
+.input-number-remove-spinners[type=number] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.red-and-white-theme {
+    color: #FFFFFF;
+    background-color: #BD1105;
+}
+    .red-and-white-theme.lighter {
+        color: #FFFFFF;
+        background-color: #D9534F;
+    }
+
+    .red-and-white-theme .btn-close {
+        filter: invert(1) grayscale(100%) brightness(200%);
+    }
+
+.white-btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+.round-loader-default {
+    align-self: center;
+    padding: 0.8em;
+    border: 4px solid lightgray;
+    border-top-color: #BD1105;
+    border-radius: 50%;
+    aspect-ratio: 1;
+    -webkit-animation: round_loader_default-spin 2s linear infinite;
+    animation: round_loader_default-spin 2s linear infinite;
+}
+
+/* Safari */
+@-webkit-keyframes round_loader_default-spin {
+    0% {
+        -webkit-transform: rotate(0deg);
+    }
+
+    100% {
+        -webkit-transform: rotate(360deg);
+    }
+}
+
+@keyframes round_loader_default-spin {
+    0% {
+        transform: rotate(0deg);
+    }
+
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.button-with-loader.loading {
+    display: flex;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+}
+
+    .button-with-loader > p {
+        border: 0px;
+        padding: 0px;
+        margin: 0px;
+    }
+
+    .button-with-loader.loading > p {
+        height: 0px;
+        visibility: hidden;
+    }
+
+    .button-with-loader > .round-loader-default {
+        display: none;
+    }
+
+        .button-with-loader.loading > .round-loader-default {
+            display: block;
+            padding: initial;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-width: 3.25px;
+        }
+
+.table-with-all-borders {
+    border: 1px solid black;
+    border-collapse: collapse;
+}
+
+    .table-with-all-borders td, .table-with-all-borders th {
+        border: 1px solid black;
+        border-collapse: collapse;
+    }
+
+.table-with-small-horizontal-padding-on-cells td, .table-with-small-horizontal-padding-on-cells th {
+    padding-left: 0.25em;
+    padding-right: 0.25em;
 }

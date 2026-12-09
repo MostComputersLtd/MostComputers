@@ -97,19 +97,6 @@ body {
     border-radius: 4px;
 }
 
-.product-search-button.loading > .product-search-button-text {
-    height: 0px;
-    visibility: hidden;
-}
-
-.product-search-button-loader.loading {
-    display: unset;
-    padding: initial;
-    height: 1.5em;
-    width: 1.5em;
-    border-width: 3.25px;
-}
-
 .product-search-button:focus-visible {
 }
 

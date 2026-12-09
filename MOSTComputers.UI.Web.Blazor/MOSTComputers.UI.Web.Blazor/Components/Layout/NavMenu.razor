@@ -5,7 +5,7 @@
 <div class="nav-with-scrollable-part-container" onclick="document.getElementById('hidden-navbar-toggler').click()">
     <nav class="custom-navbar nav-with-scrollable-part">
 
-        <a class="navbar-brand" href="/">
+        <a class="navbar-brand" href="/" data-enhance-nav="false">
             <img class="navbar-brand-image navbar-brand-image-big" src="@Assets["img/Logos/logo-navbar-big.svg"]" />
             <img class="navbar-brand-image navbar-brand-image-small" src="@Assets["img/Logos/logo-navbar-small.svg"]" />
         </a>
@@ -52,6 +52,12 @@
                     <div class="nav-item">
                         <NavLink class="nav-link" href="productEditor" data-enhance-nav="false">
                             Product Editor
+                        </NavLink>
+                    </div>
+
+                    <div class="nav-item">
+                        <NavLink class="nav-link" href="productEditor2" data-enhance-nav="false">
+                            Product Editor 2
                         </NavLink>
                     </div>
                 </Authorized>

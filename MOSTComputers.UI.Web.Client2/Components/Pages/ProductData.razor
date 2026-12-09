@@ -1,0 +1,182 @@
+@page "/product/productData/{ProductId:int}"
+
+@attribute [ExcludeFromInteractiveRouting]
+@attribute [StreamRendering(false)]
+
+@using Microsoft.AspNetCore.WebUtilities
+@using MOSTComputers.Models.Product.Models
+@using MOSTComputers.Services.Currencies.Contracts
+@using MOSTComputers.Services.ProductRegister.Services.Contracts
+@using MOSTComputers.Services.ProductRegister.Services.ProductImages.Contracts
+@using MOSTComputers.Services.ProductRegister.Services.ProductProperties.Contacts
+@using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts
+@using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
+@using MOSTComputers.Services.SearchStringOrigin.Services.Contracts
+@using MOSTComputers.UI.Web.Client2.Endpoints
+@using MOSTComputers.UI.Web.Client2.Endpoints.Html
+@using MOSTComputers.UI.Web.Client2.Endpoints.Images
+@using MOSTComputers.UI.Web.Common.Product
+@using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
+
+@inject IProductService ProductService
+@inject IProductPropertyCrudService ProductPropertyService
+@inject IProductCharacteristicService ProductCharacteristicService
+@inject IProductImageFileReadService ProductImageFileService
+@inject IPromotionService PromotionService
+@inject IGroupPromotionProductBindingsService GroupPromotionProductBindingsService
+@inject IGroupPromotionReadService GroupPromotionService
+@inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
+@inject ISearchStringOriginService SearchStringOriginService
+@inject ICurrencyVATService CurrencyVATService
+@inject ICurrencyConversionService CurrencyConversionService
+@inject ProductDataService ProductDataService
+@inject NavigationManager NavigationManager
+
+@{
+    string productNameInPageTitle = "Product Data";
+    string productNameInPageDescription = string.Empty;
+
+    string productPartNumberSectionInPageDescription = string.Empty;
+
+    if (_productData?.Product != null)
+    {
+        Product product = _productData.Product;
+
+        productNameInPageTitle = product.Name ?? product.Id.ToString();
+
+        productNameInPageDescription = product.Name ?? product.Id.ToString();
+        productPartNumberSectionInPageDescription = $"(Парт номер: {product.PartNumber2}";
+    }
+}
+
+<PageTitle>@productNameInPageTitle</PageTitle>
+
+<HeadContent>
+    <meta name="description"
+        content="Информация за продукт @productNameInPageDescription @productPartNumberSectionInPageDescription" />
+
+    <meta name="keywords" content="MOST Computers, МОСТ Компютърс, компютри, компоненти, лаптопи, сървъри, принтери, консумативи, цени" />
+    <meta name="robots" content="INDEX,FOLLOW">
+
+    <script type="module" src="@Assets[_pageScriptUrl]"></script>
+
+    <style>
+        body > div.page > main > article {
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+            padding-top: 1.1rem;
+        }
+
+        @@media (max-width: 684px) {
+            body > div.page > main > article {
+                padding-left: 0.75rem;
+                padding-right: 0.75rem;
+                padding-top: 1.1rem;
+            }
+        }
+    </style>
+</HeadContent>
+
+@if (ProductId is null)
+{
+    <p class="text-danger">Product not found.</p>
+}
+else
+{
+    <MOSTComputers.UI.Web.Common.Product.ProductData Data="_productData">
+    </MOSTComputers.UI.Web.Common.Product.ProductData>
+}
+
+@code {
+
+    private const string _pageScriptUrl = "js/Pages/ProductData.js";
+
+    [Parameter] public required int? ProductId { get; set; }
+
+    private MOSTComputers.UI.Web.Common.Product.ProductData.ItemData? _productData { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SetProductDataAsync();
+    }
+
+    private async Task SetProductDataAsync()
+    {
+        if (ProductId == null) return;
+
+        int productId = ProductId.Value;
+
+        ProductDataService.Dependencies dependancies = new()
+        {
+            ProductId = productId,
+            ProductPageUrl = $"/product/productData/{productId}",
+            ProductXmlDataUrl = $"/api/product/xml/{productId}",
+            ShowProductIdData = true,
+
+            GetInfoPromotionPictureUrl = (product) =>
+            {
+                if (product.AlertExpireDate is not null && product.AlertExpireDate < DateTime.Now) return null;
+
+                int? promotionPictureId = product.AlertPictureId;
+
+                if (promotionPictureId is null || promotionPictureId <= 0)
+                {
+                    promotionPictureId = product.PromotionPictureId;
+                }
+
+                if (promotionPictureId is null || promotionPictureId <= 0)
+                {
+                    return null;
+                }
+
+                return PromotionPictureSource.GetPromotionPictureSource(promotionPictureId);
+            },
+
+            GetProductImageUrl = (productImageData) =>
+            {
+                string imageUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    ProductImageFileDataEndpoints.EndpointGroupUniqueRoute,
+                    productImageData.FileName);
+
+                return '/' + imageUrl;
+            },
+
+            GetGroupPromotionImageUrl = (promotionImageFile) =>
+            {
+                string imageUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    GroupPromotionImageFileEndpoints.EndpointGroupUniqueRoute,
+                    promotionImageFile.Id.ToString());
+
+                imageUrl = QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
+
+                return '/' + imageUrl;
+            },
+
+            GetGroupPromotionHtmlUrl = (groupPromotionContent) =>
+            {
+                string groupPromotionHtmlUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    GroupPromotionHtmlEndpoints.EndpointGroupUniqueRoute,
+                    groupPromotionContent.Id.ToString());
+
+                return '/' + groupPromotionHtmlUrl;
+            }
+        };
+
+        _productData = await ProductDataService.GetDefaultProductDataAsync(
+            ProductService,
+            ProductCharacteristicService,
+            ProductPropertyService,
+            ProductImageFileService,
+            PromotionService,
+            GroupPromotionProductBindingsService,
+            GroupPromotionService,
+            GroupPromotionImageFileDataService,
+            SearchStringOriginService,
+            CurrencyConversionService,
+            CurrencyVATService,
+            dependancies);
+    }
+}

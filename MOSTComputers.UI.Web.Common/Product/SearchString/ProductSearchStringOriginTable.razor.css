@@ -1,0 +1,13 @@
+.search-origin-table-container {
+    width: 100%;
+    padding: 1.5rem 0px 3rem 0px;
+}
+
+.search-origin-table {
+    width: 100%;
+    line-height: 1.5;
+}
+
+.search-string-table-head {
+    text-align: inherit;
+}

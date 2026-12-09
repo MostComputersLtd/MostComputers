@@ -8,11 +8,11 @@ namespace MOSTComputers.UI.Web.Client2.Endpoints.Images;
 
 public static class ProductImageFileDataEndpoints
 {
-    internal const string EndpointGroupRoute = EndpointRoutingCommonElements.ApiEndpointPathPrefix + "images/" + "imageFileData";
+    internal const string EndpointGroupUniqueRoute = "images/" + "imageFileData";
 
     public static IEndpointConventionBuilder MapProductImageFileDataEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupRoute);
+        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupUniqueRoute);
 
         endpointGroup.MapGet("/{fullFileName}", GetProductImageFile);
 

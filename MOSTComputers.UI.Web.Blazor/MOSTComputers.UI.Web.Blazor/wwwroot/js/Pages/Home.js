@@ -754,6 +754,8 @@ async function showProductDataPopupAsync(e) {
 
     productDataDialog.showModal();
 
+    if (!productDataDialogCarousel) return;
+
     await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
 

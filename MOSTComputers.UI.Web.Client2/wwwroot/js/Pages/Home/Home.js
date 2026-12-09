@@ -4,6 +4,7 @@ import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popu
 import * as popupFullScreenButton from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/PopupFullScreenButton.js";
 import * as carouselModule from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Carousel.js";
 import * as productData from "/_content/MOSTComputers.UI.Web.Common/js/Product/ProductData.js";
+import * as productDataCommon from "../../Common/ProductDataCommon.js";
 import * as groupPromotionCarousel from "./GroupPromotionCarousel.js";
 
 const productListId = "productList";
@@ -26,11 +27,11 @@ const sortingOptionsListId = "productSearchSortingOptionsList";
 const productSearchDefaultSortingOptionId = "productSearchDefaultSortingOption";
 const productSearchDefaultSortingOptionButtonId = "productSearchDefaultSortingOptionButton";
 
-const productSearchPriceDescendingSortingOptionId = "productSearchPriceDescendingSortingOption";
-const productSearchPriceDescendingSortingOptionButtonId = "productSearchPriceDescendingSortingOptionButton";
-
 const productSearchPriceAscendingSortingOptionId = "productSearchPriceAscendingSortingOption";
 const productSearchPriceAscendingSortingOptionButtonId = "productSearchPriceAscendingSortingOptionButton";
+
+const productSearchPriceDescendingSortingOptionId = "productSearchPriceDescendingSortingOption";
+const productSearchPriceDescendingSortingOptionButtonId = "productSearchPriceDescendingSortingOptionButton";
 
 const productSearchPromotionsFirstSortingOptionId = "productSearchPromotionsFirstSortingOption";
 const productSearchPromotionsFirstSortingOptionButtonId = "productSearchPromotionsFirstSortingOptionButton";
@@ -102,8 +103,8 @@ function initEvents() {
     const sortingButton = document.getElementById(sortingButtonId);
 
     const productSearchDefaultSortingOptionButton = document.getElementById(productSearchDefaultSortingOptionButtonId);
-    const productSearchPriceDescendingSortingOptionButton = document.getElementById(productSearchPriceDescendingSortingOptionButtonId);
     const productSearchPriceAscendingSortingOptionButton = document.getElementById(productSearchPriceAscendingSortingOptionButtonId);
+    const productSearchPriceDescendingSortingOptionButton = document.getElementById(productSearchPriceDescendingSortingOptionButtonId);
     const productSearchPromotionsFirstSortingOptionButton = document.getElementById(productSearchPromotionsFirstSortingOptionButtonId);
     const productSearchAlphabeticalSortingOptionButton = document.getElementById(productSearchAlphabeticalSortingOptionButtonId);
 
@@ -119,8 +120,8 @@ function initEvents() {
     sortingButton.addEventListener("click", toggleSortingList);
 
     productSearchDefaultSortingOptionButton.addEventListener("click", onProductSearchDefaultSortingOptionButtonClick);
-    productSearchPriceDescendingSortingOptionButton.addEventListener("click", onProductSearchPriceDescendingSortingOptionButtonClick);
     productSearchPriceAscendingSortingOptionButton.addEventListener("click", onProductSearchPriceAscendingSortingOptionButtonClick);
+    productSearchPriceDescendingSortingOptionButton.addEventListener("click", onProductSearchPriceDescendingSortingOptionButtonClick);
     productSearchPromotionsFirstSortingOptionButton.addEventListener("click", onProductSearchPromotionsFirstSortingOptionButtonClick);
     productSearchAlphabeticalSortingOptionButton.addEventListener("click", onProductSearchAlphabeticalSortingOptionButtonClick);
 
@@ -381,12 +382,12 @@ function onProductSearchDefaultSortingOptionButtonClick() {
     setSortingMethodAndSearchProducts(ProductSearchSortingOptions.Default, productSearchDefaultSortingOptionId);
 }
 
-function onProductSearchPriceDescendingSortingOptionButtonClick() {
-    setSortingMethodAndSearchProducts(ProductSearchSortingOptions.PriceDescending, productSearchPriceDescendingSortingOptionId);
-}
-
 function onProductSearchPriceAscendingSortingOptionButtonClick() {
     setSortingMethodAndSearchProducts(ProductSearchSortingOptions.PriceAscending, productSearchPriceAscendingSortingOptionId);
+}
+
+function onProductSearchPriceDescendingSortingOptionButtonClick() {
+    setSortingMethodAndSearchProducts(ProductSearchSortingOptions.PriceDescending, productSearchPriceDescendingSortingOptionId);
 }
 
 function onProductSearchPromotionsFirstSortingOptionButtonClick() {
@@ -580,17 +581,29 @@ async function searchProductsAndReplaceInTable(pageNumber = null) {
 
     allowedToStartLoading = false;
 
-    const productsTableHtml = await searchProducts(pageNumber);
+    const response = await searchProducts(pageNumber);
+
+    if (!response.ok) {
+        return;
+    }
 
     const productList = document.getElementById(productListId);
 
-    if (!productList || productsTableHtml == null || productsTableHtml == '') return;
+    if (!productList) return;
 
-    productList.innerHTML = productsTableHtml;
+    if (response.status === 204) {
 
-    const productListItems = productList.querySelector(`[name='${productListItemName}']`);
+        productList.innerHTML = "";
+    }
+    else {
+        const productsHtml = await response.text();
 
-    initItemEvents(productListItems);
+        productList.innerHTML = productsHtml;
+
+        const productListItems = productList.querySelectorAll(`[name='${productListItemName}']`);
+
+        initItemEvents(productListItems);
+    } 
 
     currentPageNumber = 1;
     allowedToStartLoading = true;
@@ -598,15 +611,25 @@ async function searchProductsAndReplaceInTable(pageNumber = null) {
 
 async function searchProductsAndAddToTable(pageNumber = null) {
 
-    const productsHtml = await searchProducts(pageNumber);
+    const response = await searchProducts(pageNumber);
+
+    if (!response.ok) {
+        return false;
+    }
+
+    if (response.status === 204) {
+        return false;
+    }
 
     const productList = document.getElementById(productListId);
 
-    if (!productList || productsHtml == null || productsHtml == '') return false;
+    if (!productList) return false;
+
+    const productsHtml = await response.text();
 
     const previousItems = productList.querySelectorAll(`[name='${productListItemName}']`);
 
-    productList.innerHTML += productsHtml;
+    productList.insertAdjacentHTML("beforeend", productsHtml);
 
     const allItems = productList.querySelectorAll(`[name='${productListItemName}']`);
 
@@ -623,26 +646,14 @@ async function searchProducts(pageNumber = null) {
 
     const searchOptions = getProductSearchOptions(pageNumber);
 
-    const response = await fetch(url, {
+    return await fetch(url, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
             [antiforgeryUtils.antiforgeryHeaderName]: antiforgeryUtils.getAntiforgeryTokenValue()
         },
         body: JSON.stringify(searchOptions)
-    });
-
-    if (!response.ok) {
-        return null;
-    }
-
-    if (response.status === 204) {
-        return null;
-    }
-
-    const productsTableHtml = await response.text();
-
-    return productsTableHtml;
+    }); 
 }
 
 async function setManufacturersForCategory() {
@@ -753,9 +764,11 @@ async function openProductDataDialogWithData(e) {
 
     const productDataDialogCarousel = productDataDialog.querySelector(`[name='${carouselModule.carouselName}']`);
 
-    await productData.initEventsAndCarousel(productDataDialogCarousel);
+    await productData.initEventsAndCarousel(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
     productDataDialog.showModal();
+
+    if (!productDataDialogCarousel) return;
 
     await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }

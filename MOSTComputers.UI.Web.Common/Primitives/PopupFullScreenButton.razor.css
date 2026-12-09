@@ -7,6 +7,10 @@
     box-shadow: rgb(255, 255, 255) 0px 0px 0px 1.6px !important;
 }
 
+.hidden-icon {
+    display: none;
+}
+
     .popup-full-screen-button:not(:focus-visible) {
         box-shadow: none !important
     }

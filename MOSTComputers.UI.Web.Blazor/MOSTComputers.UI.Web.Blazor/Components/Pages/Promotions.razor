@@ -16,25 +16,25 @@
 </HeadContent>
 
 <div class="group-promotions-page">
-	<MOSTComputers.UI.Web.Blazor.Components.Promotions.GroupPromotionsDisplay
-		DisplayedGroupId="DisplayedGroupId"
+    <MOSTComputers.UI.Web.Blazor.Components.Promotions.GroupPromotionsDisplay
+        DisplayedGroupId="DisplayedGroupId"
         FocusedPromotionId="FocusedPromotionId">
-	</MOSTComputers.UI.Web.Blazor.Components.Promotions.GroupPromotionsDisplay>
+    </MOSTComputers.UI.Web.Blazor.Components.Promotions.GroupPromotionsDisplay>
 </div>
 
 @code {
 
-	private const string _pageScriptUrl = "js/Pages/Promotions.js";
+    private const string _pageScriptUrl = "js/Pages/Promotions.js";
 
-	private const string _groupIdQueryParameterName = "displayedGroupId";
+    private const string _groupIdQueryParameterName = "displayedGroupId";
     private const string _focusedImageIdQueryParameterName = "focusedPromotionId";
 
     public int? DisplayedGroupId { get; set; }
     public int? FocusedPromotionId { get; set; }
 
-	protected override void OnInitialized()
-	{	
-		Uri uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+    protected override void OnInitialized()
+    {
+        Uri uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
 
         Dictionary<string, StringValues> queryParameters = QueryHelpers.ParseQuery(uri.Query);
 
@@ -49,5 +49,5 @@
         {
             FocusedPromotionId = focusedPromotionId;
         }
-	}
+    }
 }

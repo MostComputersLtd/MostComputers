@@ -2,6 +2,7 @@
 @using MOSTComputers.Models.Product.Models
 @using MOSTComputers.Models.Product.Models.ProductIdentifiers
 @using MOSTComputers.Services.SearchStringOrigin.Models
+@using MOSTComputers.UI.Web.Common.Product.Promotion
 @using MOSTComputers.UI.Web.Common.Product.SearchString
 @using MOSTComputers.UI.Web.Common.Icons
 @using MOSTComputers.UI.Web.Common.Primitives
@@ -20,6 +21,7 @@ else
     string productXmlDataPath = Data.ProductXmlDataPath;
     bool showProductIdData = Data.ShowProductIdData;
     Product? product = Data.Product;
+    string? infoPromotionPictureUrl = Data.InfoPromotionPictureUrl;
     ProductPriceData? priceData = Data.PriceData;
     List<ProductPropertyDisplayData>? productProperties = Data.ProductProperties;
     List<ProductImageDisplayData>? productImages = Data.ProductImages;
@@ -35,7 +37,7 @@ else
     }
 
     <div class="full-parent-width">
-        <div class="d-flex flex-column border-2 full-parent-width full-parent-height">
+        <div class="product-data-container">
             <div class="main-info-and-images-container">
                 <div class="name-column">
                     <div class="main-info-and-download-buttons-container">
@@ -56,17 +58,17 @@ else
                             </div>
                         </div>
 
-                        <div class="col-lg-5 align-content-start">
+                        <div class="col-lg-5 download-buttons-section">
                             <div class="download-buttons-container">
                                 <div class="download-buttons-without-promotion-container">
-                                    <a class="btn download-button me-2"
+                                    <a class="btn download-button download-product-xml-link"
                                         href="@productXmlDataPath" target="_blank" rel="noopener noreferrer">
                                         XML
                                     </a>
 
                                     @if (IsRenderedInteractively)
                                     {
-                                        <button id="copyLinkButton" class="btn download-button copy-link-button"
+                                        <button id="copyLinkButton" class="btn download-button"
                                             @onclick='() => CopyLinkToClipboardAndAnimateCopyButton(productPagePath)'>
                                             <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
 
@@ -78,8 +80,8 @@ else
                                     }
                                     else
                                     {
-                                        <button id="copyLinkButton" class="btn download-button copy-link-button"
-                                            data-product-id="@product.Id">
+                                        <button id="copyLinkButton" class="btn download-button"
+                                            data-product-url="@productPagePath">
 
                                             <p id="copyLinkButtonText" class="copy-link-button-text">Copy link</p>
 
@@ -96,7 +98,7 @@ else
                                     string relatedGroupPromotionIds = string.Join(',', _relatedGroupPromotionIds);
 
                                     <button id="openGroupPromotionRelatedProductsPopupButton"
-                                        class="btn download-button copy-link-button open-group-promotion-related-products-popup-button"
+                                        class="btn download-button open-group-promotion-related-products-popup-button"
                                         data-related-group-promotion-ids="@relatedGroupPromotionIds">
                                         Related products 
                                     </button>
@@ -118,7 +120,7 @@ else
                                 AutoPlayOptions="TimeSpan.FromSeconds(6)"
                                 AdditionalIndicatorsListAttributes='new()
                                 {
-                                    {"style", "padding: 0.25em;"}
+                                    { "class", "carousel-indicators-list" }
                                 }'>
                                 <ItemTemplate>
 
@@ -229,21 +231,10 @@ else
                             }
                         </div>
 
-                        @{
-                            int? promotionPictureId = product.AlertPictureId;
-
-                            if (promotionPictureId is null || promotionPictureId <= 0)
-                            {
-                                promotionPictureId = product.PromotionPictureId;
-                            }
-
-                            bool isInfoPromotionActive = (product.AlertExpireDate is null || product.AlertExpireDate >= DateTime.Now);
-                        }
-
-                        @if (promotionPictureId > 0 && isInfoPromotionActive)
+                        @if (infoPromotionPictureUrl is not null)
                         {
                             <div class="promotion-picture-container red-and-white-theme">
-                               <MOSTComputers.UI.Web.Blazor.Components.Product.Promotion.PromotionImage PromotionPictureId="@promotionPictureId.Value"/>
+                               <PromotionImage InfoPromotionPictureUrl="@infoPromotionPictureUrl"/>
                             </div>
                         }
 
@@ -267,7 +258,7 @@ else
 
                                     string? expirationDateString = null;
 
-                                    <div class="promotion mt-1">
+                                    <div class="promotion">
                                         <div class="promotion-period">
 
                                             @if (promotionTypeString is not null)
@@ -351,7 +342,7 @@ else
                                         @if (promotion.ExpQuantity is not null && promotion.ExpQuantity > 0)
                                         {
                                             <p>Expire Qty: @promotion.ExpQuantity</p>
-                                        } 
+                                        }
 
                                     </div>
                                 }
@@ -363,14 +354,14 @@ else
 
             @if (productSearchStringParts is not null && productSearchStringParts.Count > 0)
             {
-                <div class="full-parent-width mb-2">
-                    <h6>
+                <div class="search-string-text-container">
+                    <h6 class="search-string-text">
                         Search String:
                     </h6>
                 </div>
 
-                <div class="full-parent-width mb-2">
-                    <h5>
+                <div class="search-string-container">
+                    <h5 class="search-string">
                         @(product.SearchString ?? "-")
                     </h5>
                 </div>
@@ -452,6 +443,8 @@ else
         public List<ProductRelatedGroupPromotionDisplayData>? ProductRelatedGroupPromotions { get; set; }
         public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
         public List<MOSTComputers.Models.Product.Models.Promotions.Promotion>? ProductPromotions { get; set; }
+
+        public string? InfoPromotionPictureUrl { get; set; }
     }
 
     public struct DisplayPrice

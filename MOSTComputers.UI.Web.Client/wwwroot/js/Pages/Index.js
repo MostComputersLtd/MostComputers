@@ -514,7 +514,7 @@ async function searchProductsAndAddToTable(pageNumber = null) {
 
     if (!productList || productsHtml == null || productsHtml == '') return false;
 
-    productList.innerHTML += productsHtml;
+    productList.insertAdjacentHTML("beforeend", productsHtml);
 
     return true;
 }

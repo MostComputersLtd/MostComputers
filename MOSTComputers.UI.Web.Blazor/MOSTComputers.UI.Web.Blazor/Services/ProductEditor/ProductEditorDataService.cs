@@ -87,7 +87,7 @@ internal sealed class ProductEditorDataService : IProductEditorDataService
         List<ProductFirstImageExistsForProductData> firstImagesExist
             = await _productImageService.DoProductsHaveImagesInFirstImagesAsync(productIds);
 
-        List<IGrouping<int?, Promotion>> productPromotions = await _promotionService.GetAllForSelectionOfProductsAsync(productIds);
+        List<IGrouping<int?, Promotion>> productPromotions = await _promotionService.GetAllActiveForSelectionOfProductsAsync(productIds);
 
         Dictionary<int, List<SearchStringPartOriginData>> searchStringOriginData
             = await _searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginForProductsAsync(products);
@@ -129,6 +129,8 @@ internal sealed class ProductEditorDataService : IProductEditorDataService
                 .FirstOrDefault(x => x.Key == product.Id)?
                 .ToList();
 
+            List<Promotion> activePromotionsForProduct = GetNotExpiredPromotionsThatMatchProduct(product, promotionsForProduct);
+
             List<SearchStringPartOriginData>? searchStringOriginDataForProduct = searchStringOriginData.GetValueOrDefault(product.Id);
 
             PromotionProductFileInfoForProductCountData? promotionProductFileInfoForProductCountData
@@ -145,7 +147,7 @@ internal sealed class ProductEditorDataService : IProductEditorDataService
                 productImageFileNameInfos ?? new(),
                 originalProductImagesForProduct ?? new(),
                 productFirstImageExistsForProductData?.FirstImageExists ?? false,
-                promotionsForProduct ?? new(),
+                activePromotionsForProduct,
                 searchStringOriginDataForProduct ?? new(),
                 promotionProductFileInfoForProductCountData?.Count ?? 0);
 
@@ -199,9 +201,12 @@ internal sealed class ProductEditorDataService : IProductEditorDataService
 
         firstImageExists ??= await _productImageService.DoesProductHaveImageInFirstImagesAsync(product.Id);
 
-        searchStringParts ??= await _searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(product.SearchString, product.CategoryId);
+        searchStringParts ??= await _searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(
+            product.SearchString, product.CategoryId);
 
-        productPromotions ??= await _promotionService.GetAllForProductAsync(product.Id);
+        productPromotions ??= await _promotionService.GetAllActiveForProductAsync(product.Id);
+
+        List<Promotion> activePromotionsForProduct = GetNotExpiredPromotionsThatMatchProduct(product, productPromotions);
 
         promotionFilesCount ??= await _promotionProductFileService.GetCountOfAllForProductAsync(product.Id);
 
@@ -215,12 +220,35 @@ internal sealed class ProductEditorDataService : IProductEditorDataService
             FileNameData = fileNameData,
             OriginalImagesCount = originalImages.Count,
             OriginalFirstImageExists = firstImageExists.Value,
-            ProductPromotions = productPromotions,
+            ProductPromotions = activePromotionsForProduct,
             SearchStringParts = searchStringParts,
             PromotionFilesCount = promotionFilesCount,
         };
 
 
         return imagesCompareTableEntry;
+    }
+
+    private static List<Promotion> GetNotExpiredPromotionsThatMatchProduct(
+        Product product,
+        IEnumerable<Promotion>? promotionsForProduct)
+    {
+        List<Promotion> activePromotionsForProduct = [];
+
+        if (promotionsForProduct != null)
+        {
+            foreach (Promotion promotion in promotionsForProduct)
+            {
+                if (promotion.Id != product.PromotionPid && promotion.Id != product.PromotionRid) continue;
+
+                if ((promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
+                    && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now))
+                {
+                    activePromotionsForProduct.Add(promotion);
+                }
+            }
+        }
+
+        return activePromotionsForProduct;
     }
 }

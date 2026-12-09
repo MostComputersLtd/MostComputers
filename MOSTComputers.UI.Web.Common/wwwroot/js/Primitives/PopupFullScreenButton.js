@@ -9,7 +9,7 @@ const popupNormalBottomMarginAttribute = "data-normal-bottom-margin";
 
 const isDialogFullScreenAttribute = "data-is-dialog-full-screen";
 
-const displayNoneClass = "display-none";
+const displayNoneClass = "hidden-icon";
 
 export function attachFullScreenButtonEvent(dialog) {
 

@@ -2,10 +2,6 @@
 @using MOSTComputers.UI.Web.Common.Primitives
 @using static MOSTComputers.UI.Web.Common.Utils.DataToTextConversion
 
-@{
-    Product? product = ProductData.Product;
-}
-
 <Popup IsVisible='@IsVisible'
     PopupMarginOptions='MarginOptions'
     AddFullScreenButtonToHeader="true"
@@ -15,27 +11,29 @@
     }'>
     <HeaderContent>
 
-        <div class="full-parent-width full-parent-height d-flex flex-row flex-wrap red-and-white-theme">
+        <div class="product-data-popup-header">
 
-            @if (product == null)
+            @if (ProductData == null)
             {
-                <h4 class="popup-header-text me-2 mb-0">No product found.</h4>
+                <h4 class="popup-header-text right-margin-before-buttons">No product found.</h4>
             }
             else
             {
+                Product? product = ProductData.Product;
+
                 if (product.Manufacturer is not null)
                 {
-                    <h4 class="popup-header-text me-3 mb-0">Manufacturer: @product.Manufacturer.RealCompanyName</h4>
+                    <h4 class="popup-header-text right-margin">Manufacturer: @product.Manufacturer.RealCompanyName</h4>
                 }
 
                 if (product.Category is not null)
                 {
-                    <h4 class="popup-header-text me-3 mb-0">Category: @product.Category.Description</h4>
+                    <h4 class="popup-header-text right-margin">Category: @product.Category.Description</h4>
                 }
 
-                <h4 class="popup-header-text me-3">ID: @(product.Id)</h4>
-                <h4 class="popup-header-text me-3">@(product.Name ?? "-")</h4>
-                <h4 class="popup-header-text me-2">
+                <h4 class="popup-header-text right-margin">ID: @(product.Id)</h4>
+                <h4 class="popup-header-text right-margin">@(product.Name ?? "-")</h4>
+                <h4 class="popup-header-text right-margin-before-buttons">
                     Status: @(product.Status is not null ? GetStringFromProductStatus(product.Status.Value) : "-")
                 </h4>
             }

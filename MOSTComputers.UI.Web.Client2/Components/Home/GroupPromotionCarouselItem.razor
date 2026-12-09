@@ -3,7 +3,8 @@
 	@foreach (string imageUrl in ItemData.ImageUrls)
 	{
 		<a class="group-promotions-carousel-image-link"
-			href="/promotions?displayedGroupId=@(ItemData.PromotionGroupId)&focusedPromotionId=@(ItemData.PromotionId)">
+			href="/promotions?displayedGroupId=@(ItemData.PromotionGroupId)&focusedPromotionId=@(ItemData.PromotionId)"
+            data-enhance-nav="false">
 			<img class="group-promotions-carousel-image" src="@imageUrl" />
 		</a>
 	}

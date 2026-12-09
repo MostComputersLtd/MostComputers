@@ -108,25 +108,6 @@ export async function resizeHtmlContentInCarousel(carousel) {
     } 
 }
 
-async function copyLinkToClipboardAndAnimateCopyButton(e) {
-
-    const productId = e.currentTarget.getAttribute(copyLinkButtonProductIdAttribute);
-
-    const success = copyLinkToClipboard(`/product/productData/${productId}`);
-
-    if (!success) return;
-
-    const copyLinkButtonText = document.getElementById(copyLinkButtonTextId);
-    const copyLinkButtonCheckmark = document.getElementById(copyLinkButtonCheckmarkId);
-
-    if (!copyLinkButtonText || !copyLinkButtonCheckmark) return;
-
-    copyLinkButtonText.classList.add(copyLinkButtonCheckedClass);
-    copyLinkButtonCheckmark.classList.add(copyLinkButtonCheckedClass);
-
-    setTimeout(() => removeCopyLinkButtonAnimation(copyLinkButtonText, copyLinkButtonCheckmark), 1000);
-}
-
 async function openGroupPromotionRelatedProductsPopup(e) {
 
     const openGroupPromotionRelatedProductsPopupButton = e.currentTarget;
@@ -164,6 +145,25 @@ async function openGroupPromotionRelatedProductsPopup(e) {
     const printedResult = relatedPromotionIdsPerPromotion.join('\n');
 
     alert(printedResult);
+}
+
+async function copyLinkToClipboardAndAnimateCopyButton(e) {
+
+    const productId = e.currentTarget.getAttribute(copyLinkButtonProductIdAttribute);
+
+    const success = copyLinkToClipboard(`/product/productData/${productId}`);
+
+    if (!success) return;
+
+    const copyLinkButtonText = document.getElementById(copyLinkButtonTextId);
+    const copyLinkButtonCheckmark = document.getElementById(copyLinkButtonCheckmarkId);
+
+    if (!copyLinkButtonText || !copyLinkButtonCheckmark) return;
+
+    copyLinkButtonText.classList.add(copyLinkButtonCheckedClass);
+    copyLinkButtonCheckmark.classList.add(copyLinkButtonCheckedClass);
+
+    setTimeout(() => removeCopyLinkButtonAnimation(copyLinkButtonText, copyLinkButtonCheckmark), 1000);
 }
 
 function removeCopyLinkButtonAnimation(copyLinkButtonText, copyLinkButtonCheckmark) {

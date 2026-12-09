@@ -19,9 +19,15 @@ using MOSTComputers.Services.PromotionFileManagement.Configuration;
 using MOSTComputers.Services.SearchStringOrigin.Configuration;
 using MOSTComputers.Services.TransactionalFileManagement.Services;
 using MOSTComputers.Services.TransactionalFileManagement.Services.Contracts;
-using MOSTComputers.UI.Web.Client2.Endpoints.Images;
-using MOSTComputers.UI.Web.Client2.Endpoints.Html;
 using MOSTComputers.UI.Web.Client2.Components;
+using MOSTComputers.UI.Web.Client2.Components.Home;
+using MOSTComputers.UI.Web.Client2.Endpoints;
+using MOSTComputers.UI.Web.Client2.Endpoints.Html;
+using MOSTComputers.UI.Web.Client2.Endpoints.Images;
+using MOSTComputers.UI.Web.Client2.Endpoints.Json;
+using MOSTComputers.UI.Web.Client2.Endpoints.Xml;
+using MOSTComputers.UI.Web.Common.Product;
+using MOSTComputers.UI.Web.Common.Promotion;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -47,7 +53,9 @@ builder.Services.AddCachedCategoryService();
 builder.Services.AddCachedManufacturerService();
 builder.Services.AddCachedProductImageFileReadService();
 builder.Services.AddCachedPromotionService();
+builder.Services.AddCachedGroupPromotionToProductBindingsService();
 
+builder.Services.AddScoped<ISubCategoryService, SubCategoryService>();
 builder.Services.AddScoped<IProductCharacteristicService, ProductCharacteristicService>();
 builder.Services.AddScoped<IProductPropertyCrudService, ProductPropertyCrudService>();
 
@@ -57,11 +65,17 @@ builder.Services.AddScoped<IOriginalLocalChangesReadService, OriginalLocalChange
 
 builder.Services.AddScoped<IProductSearchService, ProductSearchService>();
 
+builder.Services.AddScoped<IPromotionGroupService, PromotionGroupService>();
+builder.Services.AddScoped<IManufacturerToPromotionGroupRelationService, ManufacturerToPromotionGroupRelationService>();
 builder.Services.AddScoped<IGroupPromotionReadService, GroupPromotionReadService>();
 builder.Services.AddScoped<IGroupPromotionImageFileDataService, GroupPromotionImageFileDataService>();
 builder.Services.AddScoped<IGroupPromotionImageFileService, GroupPromotionImageFileService>();
 
 builder.Services.AddScoped<ITransactionExecuteService, TransactionExecuteService>();
+
+builder.Services.AddScoped<IProductToXmlService, ProductToXmlService>();
+
+builder.Services.AddNewProductXmlServices();
 
 builder.Services.AddSearchStringOriginService();
 
@@ -94,6 +108,9 @@ builder.Services.AddScoped<ICurrencyVATPercentageProvider, CurrencyVATPercentage
 builder.Services.AddScoped<ICurrencyVATService, CurrencyVATService>();
 builder.Services.AddScoped<ICurrencyConversionService, CurrencyConversionService>();
 
+builder.Services.AddScoped<ProductDataService>();
+builder.Services.AddScoped<GroupPromotionsDisplayDataService>();
+
 // Add services to the container.
 builder.Services.AddRazorComponents();
 
@@ -114,8 +131,18 @@ app.UseAntiforgery();
 app.MapStaticAssets();
 app.MapRazorComponents<App>();
 
-app.MapProductImageFileDataEndpoints();
-app.MapGroupPromotionImageFileDataEndpoints();
-app.MapGroupPromotionHtmlEndpoints();
+RouteGroupBuilder apiEndpointGroup = app.MapGroup(EndpointRoutingCommonElements.ApiEndpointPathPrefix);
+
+apiEndpointGroup.MapProductImageFileDataEndpoints();
+apiEndpointGroup.MapGroupPromotionImageFileDataEndpoints();
+apiEndpointGroup.MapGroupPromotionHtmlEndpoints();
+
+apiEndpointGroup.MapProductXmlEndpoints();
+
+apiEndpointGroup.MapGroupPromotionJsonDataEndpoints();
+
+RouteGroupBuilder componentEndpointGroup = app.MapGroup(EndpointRoutingCommonElements.ComponentsPathPrefix);
+
+componentEndpointGroup.MapProductDataComponentEndpoints();
 
 app.Run();

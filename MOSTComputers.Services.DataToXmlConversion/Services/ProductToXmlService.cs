@@ -296,11 +296,18 @@ public sealed class ProductToXmlService : IProductToXmlService
         List<IGrouping<int, ProductProperty>> productProperties = await _productPropertyCrudService.GetAllInProductsAsync(productIds);
         List<IGrouping<int, ProductImageFileData>> productImageFileNameInfos = await _productImageFileReadService.GetAllInProductsAsync(productIds);
 
-        List<int> subCategoryIds = products.Select(x => x.SubCategoryId)
-            .Distinct()
-            .Where(x => x.HasValue)
-            .Cast<int>()
-            .ToList();
+        List<int> subCategoryIds = [];
+
+        foreach (Product product in products)
+        {
+            if (!product.SubCategoryId.HasValue) continue;
+
+            int subCategoryId = product.SubCategoryId.Value;
+
+            if (subCategoryIds.Contains(subCategoryId)) continue;
+
+            subCategoryIds.Add(subCategoryId);
+        }
 
         List<SubCategory> subCategories = await _subCategoryService.GetByIdsAsync(subCategoryIds);
 

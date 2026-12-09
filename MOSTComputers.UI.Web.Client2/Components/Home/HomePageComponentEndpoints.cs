@@ -15,6 +15,7 @@ using MOSTComputers.Services.ProductRegister.Services.Products.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
 using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
+using MOSTComputers.UI.Web.Client2.Endpoints;
 using MOSTComputers.UI.Web.Client2.Endpoints.Html;
 using MOSTComputers.UI.Web.Client2.Endpoints.Images;
 using MOSTComputers.UI.Web.Common.Primitives;
@@ -63,7 +64,7 @@ public static class HomePageComponentEndpoints
 
         endpointGroup.MapGet("/search/manufacturers/{categoryId:int?}", GetManufacturersForCategoryAsync);
         endpointGroup.MapPost("/search", GetProductTableForSearchedProductsAsync);
-        endpointGroup.MapPost("/productDataPopup/{productId:int}", GetProductDataPopupAsync);
+        endpointGroup.MapGet("/productDataPopup/{productId:int}", GetProductDataPopupAsync);
 
         return endpointGroup;
     }
@@ -152,7 +153,11 @@ public static class HomePageComponentEndpoints
         [FromServices] ICurrencyVATService currencyVATService,
         [FromServices] ICurrencyConversionService currencyConversionService)
     {
-        List<Product> products = await SearchProductsAsync(productSearchService, promotionService, productSearchOptions);
+        List<Product> products = await SearchProductsAsync(
+            productSearchService,
+            promotionService,
+            currencyConversionService,
+            productSearchOptions);
 
         if (products.Count == 0) return [];
 
@@ -172,6 +177,7 @@ public static class HomePageComponentEndpoints
     private static async Task<List<Product>> SearchProductsAsync(
         IProductSearchService productSearchService,
         IPromotionService promotionService,
+        ICurrencyConversionService currencyConversionService,
         ProductSearchOptions productSearchOptions)
     {
         ProductSearchRequest productSearchRequest = new()
@@ -196,7 +202,8 @@ public static class HomePageComponentEndpoints
 
         if (productSearchOptions.SortingMethod != null)
         {
-            products = await SortProductsAsync(promotionService, products, productSearchOptions.SortingMethod.Value);
+            products = await SortProductsAsync(
+                promotionService, currencyConversionService, products, productSearchOptions.SortingMethod.Value);
         }
         else if (productSearchRequest.CategoryId == null
             && productSearchRequest.ManufacturerId == null
@@ -214,19 +221,61 @@ public static class HomePageComponentEndpoints
 
     private static async Task<List<Product>> SortProductsAsync(
         IPromotionService promotionService,
+        ICurrencyConversionService currencyConversionService,
         List<Product> products,
         ProductSearchSortingOptions productSearchSortingOptions)
     {
         if (products.Count == 0 || productSearchSortingOptions == ProductSearchSortingOptions.Default) return products;
 
-        if (productSearchSortingOptions == ProductSearchSortingOptions.PriceDescending)
+        if (productSearchSortingOptions == ProductSearchSortingOptions.PriceDescending
+            || productSearchSortingOptions == ProductSearchSortingOptions.PriceAscending)
         {
-            return products.OrderBy(x => x.Price ?? int.MaxValue).ToList();
-        }
+            Dictionary<Product, ChangeCurrencyRequest> currencyChangeRequests = products
+                .Where(productData => productData.Price.HasValue && productData.Currency.HasValue)
+                .ToDictionary(product => product, productData =>
+                {
+                    return new ChangeCurrencyRequest()
+                    {
+                        Value = productData.Price!.Value,
+                        CurrentCurrency = productData.Currency!.Value,
+                        NewCurrency = Currency.EUR
+                    };
+                });
 
-        if (productSearchSortingOptions == ProductSearchSortingOptions.PriceAscending)
-        {
-            return products.OrderByDescending(x => x.Price ?? int.MinValue).ToList();
+            Dictionary<ChangeCurrencyRequest, OneOf<decimal, OneOf.Types.NotFound>> currencyChangeResults
+                = await currencyConversionService.ChangeCurrenciesAsync(currencyChangeRequests.Values.ToList());
+
+            products.Sort((product1, product2) =>
+            {
+                ChangeCurrencyRequest request1 = currencyChangeRequests[product1];
+                ChangeCurrencyRequest request2 = currencyChangeRequests[product2];
+
+                decimal product1Price = decimal.MaxValue;
+                decimal product2Price = decimal.MaxValue;
+
+                if (currencyChangeResults.TryGetValue(request1, out OneOf<decimal, OneOf.Types.NotFound> result1)
+                    && result1.IsT0)
+                {
+                    product1Price = result1.AsT0;
+                }
+
+                if (currencyChangeResults.TryGetValue(request2, out OneOf<decimal, OneOf.Types.NotFound> result2)
+                    && result2.IsT0)
+                {
+                    product2Price = result2.AsT0;
+                }
+
+                if (productSearchSortingOptions == ProductSearchSortingOptions.PriceDescending)
+                {
+                    return product2Price.CompareTo(product1Price);
+                }
+                else
+                {
+                    return product1Price.CompareTo(product2Price);
+                }
+            });
+
+            return products;
         }
 
         if (productSearchSortingOptions == ProductSearchSortingOptions.PromotionsFirst)
@@ -363,7 +412,10 @@ public static class HomePageComponentEndpoints
 
             if (firstFileWithName != null)
             {
-                firstImageUrl = JoinUrlPath(ProductImageFileDataEndpoints.EndpointGroupRoute, firstFileWithName.FileName!);
+                firstImageUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    ProductImageFileDataEndpoints.EndpointGroupUniqueRoute,
+                    firstFileWithName.FileName!);
             }
 
             bool hasPromotion = DoesProductHaveAnyPromotions(promotionsByProductId, product);
@@ -448,7 +500,7 @@ public static class HomePageComponentEndpoints
         foreach (Promotion? promotion in promotions)
         {
             if ((promotion.Id == product.PromotionPid || promotion.Id == product.PromotionRid)
-                && IsPromotionActive(promotion))
+                && IsPromotionNotExpired(promotion))
             {
                 return true;
             }
@@ -476,7 +528,7 @@ public static class HomePageComponentEndpoints
         return true;
     }
 
-    private static bool IsPromotionActive(Promotion promotion)
+    private static bool IsPromotionNotExpired(Promotion promotion)
     {
         return (promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
             && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now);
@@ -487,7 +539,7 @@ public static class HomePageComponentEndpoints
         [FromServices] IProductService productService,
         [FromServices] IProductCharacteristicService productCharacteristicService,
         [FromServices] IProductPropertyCrudService productPropertyService,
-        [FromServices] IProductImageFileService productImageFileService,
+        [FromServices] IProductImageFileReadService productImageFileService,
         [FromServices] IPromotionService promotionService,
         [FromServices] IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
         [FromServices] IGroupPromotionReadService groupPromotionService,
@@ -500,18 +552,45 @@ public static class HomePageComponentEndpoints
         ProductDataService.Dependencies dependancies = new()
         {
             ProductId = productId,
-            ProductPageUrl = $"/product/{productId}",
+            ProductPageUrl = $"/product/productData/{productId}",
             ProductXmlDataUrl = $"/api/product/xml/{productId}",
             ShowProductIdData = false,
 
+            GetInfoPromotionPictureUrl = (product) =>
+            {
+                if (product.AlertExpireDate is not null && product.AlertExpireDate < DateTime.Now) return null;
+
+                int? promotionPictureId = product.AlertPictureId;
+
+                if (promotionPictureId is null || promotionPictureId <= 0)
+                {
+                    promotionPictureId = product.PromotionPictureId;
+                }
+
+                if (promotionPictureId is null || promotionPictureId <= 0)
+                {
+                    return null;
+                }
+
+                return PromotionPictureSource.GetPromotionPictureSource(promotionPictureId);
+            },
+
             GetProductImageUrl = (productImageData) =>
             {
-                return '/' + JoinUrlPath(ProductImageFileDataEndpoints.EndpointGroupRoute, productImageData.FileName);
+                string imageUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    ProductImageFileDataEndpoints.EndpointGroupUniqueRoute,
+                    productImageData.FileName);
+
+                return '/' + imageUrl;
             },
 
             GetGroupPromotionImageUrl = (promotionImageFile) =>
             {
-                string imageUrl = JoinUrlPath(GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString());
+                string imageUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    GroupPromotionImageFileEndpoints.EndpointGroupUniqueRoute,
+                    promotionImageFile.Id.ToString());
 
                 imageUrl = QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
 
@@ -520,7 +599,12 @@ public static class HomePageComponentEndpoints
 
             GetGroupPromotionHtmlUrl = (groupPromotionContent) =>
             {
-                return '/' + JoinUrlPath(GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
+                string groupPromotionHtmlUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    GroupPromotionHtmlEndpoints.EndpointGroupUniqueRoute,
+                    groupPromotionContent.Id.ToString());
+
+                return '/' + groupPromotionHtmlUrl;
             }
         };
 

@@ -1,0 +1,96 @@
+@page "/promotions"
+
+@attribute [ExcludeFromInteractiveRouting]
+@attribute [StreamRendering(false)]
+
+@using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
+@using MOSTComputers.UI.Web.Client2.Endpoints
+@using MOSTComputers.UI.Web.Client2.Endpoints.Images
+@using MOSTComputers.UI.Web.Common.Promotion
+@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.Extensions.Primitives
+@using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
+
+@inject IPromotionGroupService PromotionGroupService
+@inject IGroupPromotionReadService GroupPromotionService
+@inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
+@inject IGroupPromotionProductBindingsService GroupPromotionProductBindingsService
+
+@inject GroupPromotionsDisplayDataService GroupPromotionsDisplayDataService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Promotions</PageTitle>
+
+<HeadContent>
+    <link href="@Assets["_content/MOSTComputers.UI.Web.Common/css/ScopeHtmlAndBodyHeightToViewport.css"]" rel="stylesheet" />
+
+    <script type="module" src="@Assets[_pageScriptUrl]"></script>
+</HeadContent>
+
+<div class="group-promotions-page">
+
+@if (_groupPromotionsDisplayData is null)
+{
+    <p>Loading...</p>
+}
+else
+{
+    <GroupPromotionsDisplay Data="_groupPromotionsDisplayData" />
+}
+</div>
+
+@code {
+
+    private const string _pageScriptUrl = "js/Pages/Promotions.js";
+
+    private const string _groupIdQueryParameterName = "displayedGroupId";
+    private const string _focusedImageIdQueryParameterName = "focusedPromotionId";
+
+    public int? DisplayedGroupId { get; set; }
+    public int? FocusedPromotionId { get; set; }
+
+    private GroupPromotionsDisplay.ComponentData? _groupPromotionsDisplayData = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Uri uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
+
+        Dictionary<string, StringValues> queryParameters = QueryHelpers.ParseQuery(uri.Query);
+
+        if (queryParameters.TryGetValue(_groupIdQueryParameterName, out StringValues groupIdAsString)
+            && int.TryParse(groupIdAsString, out int displayedGroupId))
+        {
+            DisplayedGroupId = displayedGroupId;
+        }
+
+        if (queryParameters.TryGetValue(_focusedImageIdQueryParameterName, out StringValues focusedImageIdAsString)
+            && int.TryParse(focusedImageIdAsString, out int focusedPromotionId))
+        {
+            FocusedPromotionId = focusedPromotionId;
+        }
+
+        GroupPromotionsDisplayDataService.Dependancies dependancies = new()
+        {
+            DisplayedGroupId = DisplayedGroupId,
+            FocusedPromotionId = FocusedPromotionId,
+            GetGroupPromotionImageUrl = (promotionImageFile) =>
+            {
+                string imageUrl = JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    GroupPromotionImageFileEndpoints.EndpointGroupUniqueRoute,
+                    promotionImageFile.Id.ToString());
+
+                imageUrl = QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
+
+                return '/' + imageUrl;
+            }
+        };
+
+        _groupPromotionsDisplayData = await GroupPromotionsDisplayDataService.GetDefaultGroupPromotionsDisplayData(
+            PromotionGroupService,
+            GroupPromotionService,
+            GroupPromotionImageFileDataService,
+            GroupPromotionProductBindingsService,
+            dependancies);
+    }
+}

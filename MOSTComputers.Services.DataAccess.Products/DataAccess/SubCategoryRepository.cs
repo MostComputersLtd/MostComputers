@@ -151,13 +151,14 @@ internal sealed class SubCategoryRepository : ISubCategoryRepository
     {
         const string query =
             $"""
-            SELECT TOP 1 {IdColumnName},
+            SELECT {IdColumnName},
                 {CategoryIdColumnName} AS {CategoryIdAlias},
                 {NameColumnName} AS {NameAlias},
                 {DisplayOrderColumnName} AS {DisplayOrderAlias},
                 {ActiveColumnName} AS {ActiveAlias}
             FROM {SubCategoriesTableName} WITH (NOLOCK)
             WHERE {IdColumnName} IN @ids
+            ORDER BY {DisplayOrderColumnName}
             """;
 
         var parameters = new

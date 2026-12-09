@@ -5,11 +5,14 @@ const copyLinkButtonId = "copyLinkButton";
 const copyLinkButtonTextId = "copyLinkButtonText";
 const copyLinkButtonCheckmarkId = "copyLinkButtonCheckmark";
 
+const openGroupPromotionRelatedProductsPopupButtonId = "openGroupPromotionRelatedProductsPopupButton";
+
 const carouselIndicatorName = "carouselIndicator";
 
-const copyLinkButtonProductIdAttribute = "data-product-id";
+const copyLinkButtonProductUrlAttribute = "data-product-url";
 
 const carouselIndicatorImageOrHtmlContentUrlAttribute = "data-image-or-html-content-url";
+export const openGroupPromotionRelatedProductsPopupButtonGroupPromotionIdsAttribute = "data-related-group-promotion-ids";
 
 const copyLinkButtonCheckedClass = "link-copied";
 
@@ -19,11 +22,16 @@ const htmlContentInCarouselContainerClass = "carousel-html-content-container";
 const htmlContentInCarouselIndicatorItemClass = "carousel-indicator-html-content-item";
 const htmlContentInCarouselIndicatorContainerClass = "carousel-indicator-html-content-container";
 
-export async function initEventsAndCarousel(carousel) {
+export async function initEventsAndCarousel(carousel, openGroupPromotionRelatedProductsPopupFunc) {
 
     const copyLinkButton = document.getElementById(copyLinkButtonId);
+    const openGroupPromotionRelatedProductsPopupButton = document.getElementById(openGroupPromotionRelatedProductsPopupButtonId);
 
     copyLinkButton.addEventListener("click", copyLinkToClipboardAndAnimateCopyButton)
+
+    if (openGroupPromotionRelatedProductsPopupButton) {
+        openGroupPromotionRelatedProductsPopupButton.addEventListener("click", openGroupPromotionRelatedProductsPopupFunc)
+    }
 
     if (carousel) {
 
@@ -102,9 +110,9 @@ export async function resizeHtmlContentInCarousel(carousel) {
 
 async function copyLinkToClipboardAndAnimateCopyButton(e) {
 
-    const productId = e.currentTarget.getAttribute(copyLinkButtonProductIdAttribute);
+    const productUrl = e.currentTarget.getAttribute(copyLinkButtonProductUrlAttribute);
 
-    const success = copyLinkToClipboard(`/product/productData/${productId}`);
+    const success = copyLinkToClipboard(productUrl);
 
     if (!success) return;
 

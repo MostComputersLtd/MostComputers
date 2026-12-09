@@ -18,6 +18,8 @@ async function onStartOfPage() {
 
     await productData.initEventsAndCarousel(productDataDialogCarousel);
 
+    if (!productDataDialogCarousel) return;
+
     await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
 }
 

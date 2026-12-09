@@ -9,11 +9,11 @@ namespace MOSTComputers.UI.Web.Client2.Endpoints.Html;
 
 public static class GroupPromotionHtmlEndpoints
 {
-    internal const string EndpointGroupRoute = EndpointRoutingCommonElements.ApiEndpointPathPrefix + "groupPromotion/" + "html";
+    internal const string EndpointGroupUniqueRoute = "groupPromotion/" + "html";
 
     public static IEndpointConventionBuilder MapGroupPromotionHtmlEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupRoute);
+        RouteGroupBuilder endpointGroup = endpoints.MapGroup(EndpointGroupUniqueRoute);
 
         endpointGroup.MapGet("/{promotionId:int}", GetHtmlForGroupPromotionAsync);
 
@@ -40,7 +40,13 @@ public static class GroupPromotionHtmlEndpoints
         string? modifiedPromotionHtml = groupPromotionReadService.ChangeLegacyUrlsToNewOnes(
             groupPromotion.HtmlContent,
             groupPromotionImages,
-            promotionImageFile => JoinUrlPath(GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString()));
+            promotionImageFile =>
+            {
+                return '/' + JoinUrlPath(
+                    EndpointRoutingCommonElements.ApiEndpointPathPrefix,
+                    GroupPromotionImageFileEndpoints.EndpointGroupUniqueRoute,
+                    promotionImageFile.Id.ToString());
+            });
 
         if (modifiedPromotionHtml == null)
         {

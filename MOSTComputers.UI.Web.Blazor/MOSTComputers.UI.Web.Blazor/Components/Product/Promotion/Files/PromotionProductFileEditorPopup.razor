@@ -361,13 +361,10 @@
 
     private async Task SetProductDataAsync()
     {
-        List<Promotion> promotionsForProduct = await PromotionService.GetAllForProductAsync(Product.Id);
+        List<Promotion> promotionsForProduct = await PromotionService.GetAllActiveForProductAsync(Product.Id);
 
-        IEnumerable<Promotion> promotions = promotionsForProduct
-            .Where(x => x.Active ?? false);
-
-        PidPromotion = promotions?.FirstOrDefault(x => x.Id == Product.PromotionPid);
-        RidPromotion = promotions?.FirstOrDefault(x => x.Id == Product.PromotionRid);
+        PidPromotion = promotionsForProduct?.FirstOrDefault(x => x.Id == Product.PromotionPid);
+        RidPromotion = promotionsForProduct?.FirstOrDefault(x => x.Id == Product.PromotionRid);
     }
 
     private async Task ShowPromotionProductFileSingleEditorPopupAsync(PromotionProductFileInfoDisplayData? promotionProductFileInfo = null)

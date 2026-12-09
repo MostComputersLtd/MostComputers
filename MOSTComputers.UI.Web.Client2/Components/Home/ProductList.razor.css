@@ -48,6 +48,8 @@
 
 .product-name {
     margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: normal;
 }
 
 .product-id {
