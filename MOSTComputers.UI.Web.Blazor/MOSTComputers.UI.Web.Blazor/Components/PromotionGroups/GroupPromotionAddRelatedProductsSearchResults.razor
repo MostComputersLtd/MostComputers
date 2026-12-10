@@ -1,36 +1,36 @@
 @using MOSTComputers.Models.Product.Models
 
 <table id="relatedProductSearchResultsTable"
-	class="related-product-search-results-table">
+    class="related-product-search-results-table">
 
-	<tbody>
+    <tbody>
 
-		@for (int i = 0; i < Products.Count; i++)
-		{
-			Product product = Products[i];
+        @for (int i = 0; i < Products.Count; i++)
+        {
+            Product product = Products[i];
 
-			<tr id="relatedProductSearchResult-@product.Id"
-				name="relatedProductSearchResult"
-				class="related-product-search-result"
-				data-related-product-search-result-product-id="@product.Id">
-				@* onclick="toggleRelatedProductSelection(@product.Id, 'relatedProductSearchResult-@product.Id')" *@
+            <tr id="relatedProductSearchResult-@product.Id"
+                name="relatedProductSearchResult"
+                class="related-product-search-result"
+                data-related-product-search-result-product-id="@product.Id">
+                @* onclick="toggleRelatedProductSelection(@product.Id, 'relatedProductSearchResult-@product.Id')" *@
 
-				<td class="related-product-search-result-entry-with-margin">
-					<p>@product.Id</p>
-				</td>
+                <td class="related-product-search-result-entry-with-margin">
+                    <p>@product.Id</p>
+                </td>
 
-				<td class="related-product-search-result-entry-with-margin">
-					<p>@product.Name</p>
-				</td>
+                <td class="related-product-search-result-entry-with-margin">
+                    <p>@product.Name</p>
+                </td>
 
-				<td>
-					<p>@product.SearchString</p>
-				</td>
-			</tr>
-		}
-	</tbody>
+                <td>
+                    <p>@product.SearchString</p>
+                </td>
+            </tr>
+        }
+    </tbody>
 </table>
 
 @code {
-	[Parameter, EditorRequired] public List<Product> Products { get; set; } = new();
+    [Parameter, EditorRequired] public List<Product> Products { get; set; } = new();
 }

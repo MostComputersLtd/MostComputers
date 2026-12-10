@@ -3,7 +3,7 @@
 @using static MOSTComputers.UI.Web.Blazor.Utils.DataToTextConversion;
 @using OneOf
 
-<Popup IsVisible="@IsVisible" PopupMarginOptions="PopupMarginOptions">
+<MOSTComputers.UI.Web.Common.Primitives.Popup IsVisible="@IsVisible" PopupMarginOptions="PopupMarginOptions">
     <HeaderContent>
         <div class="promotion-file-single-editor-popup-header">
 
@@ -148,7 +148,7 @@
             </div>
         </div>
     </ChildContent>
-</Popup>
+</MOSTComputers.UI.Web.Common.Primitives.Popup>
 
 @code {
     public sealed class CreatePromotionFileEditData
@@ -202,7 +202,7 @@
         public string? PreferredNameWithoutExtension { get; init; }
     }
 
-    [Parameter] public Popup.MarginOptions PopupMarginOptions { get; set; } = new();
+    [Parameter] public MOSTComputers.UI.Web.Common.Primitives.Popup.MarginOptions PopupMarginOptions { get; set; } = new();
 
     [Parameter] public bool IsVisible { get; set; }
 

@@ -1,5 +1,5 @@
 ﻿import * as fetchWithAuthRedirect from "../../Authentication/FetchWithAuthRedirect.js";
-import * as popup from "../../Primitives/Popup.js";
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
 import * as common from "./Common.js";
 import * as createHtmlImageRepresentation from "./CreateHtmlImageRepresentation.js";
 import * as imageResize from "./ImageResize.js";

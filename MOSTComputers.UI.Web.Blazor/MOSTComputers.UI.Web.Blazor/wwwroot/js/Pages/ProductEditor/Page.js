@@ -1,6 +1,6 @@
 import * as fetchWithAuthRedirect from "../../Authentication/FetchWithAuthRedirect.js";
-import * as popup from "../../Primitives/Popup.js";
 import * as conversionUtils from "../../Common/ConversionUtils.js"
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
 import * as tableOrdering from "./TableOrdering.js";
 import * as productEditorImageFilePopup from "./ProductEditorImageFilePopup.js";
 import * as promotionFilePopup from "./SingleProductEditorPopup/PromotionFilePopup.js";

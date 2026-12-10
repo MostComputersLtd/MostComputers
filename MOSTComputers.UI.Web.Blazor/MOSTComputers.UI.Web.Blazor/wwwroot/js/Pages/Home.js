@@ -1,8 +1,9 @@
 ﻿import * as antiforgeryUtils from "../Common/AntiforgeryUtils.js";
-import * as popup from "../Primitives/Popup.js";
-import * as popupFullScreenButton from "../Primitives/PopupFullScreenButton.js";
-import * as carouselModule from "../Primitives/Carousel.js";
-import * as productData from "../Product/ProductData.js";
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
+import * as popupFullScreenButton from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/PopupFullScreenButton.js";
+import * as carouselModule from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Carousel.js";
+import * as productData from "/_content/MOSTComputers.UI.Web.Common/js/Product/ProductData.js";
+import * as productDataCommon from "../Common/ProductDataCommon.js";
 import * as groupPromotionsDisplay from "../Promotions/GroupPromotionsDisplay.js";
 import * as urlUtils from "../Common/UrlUtils.js";
 
@@ -750,7 +751,7 @@ async function showProductDataPopupAsync(e) {
 
     const productDataDialogCarousel = productDataDialog.querySelector(`[name='${carouselModule.carouselName}']`);
 
-    await productData.initEventsAndCarousel(productDataDialogCarousel);
+    await productData.initEventsAndCarousel(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
     productDataDialog.showModal();
 

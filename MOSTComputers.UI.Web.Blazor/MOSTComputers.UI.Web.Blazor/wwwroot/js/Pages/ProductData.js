@@ -1,7 +1,6 @@
-﻿import * as carouselModule from "../Primitives/Carousel.js";
-import * as productData from "../Product/ProductData.js";
-
-const productDataDialogCarouselId = "productDataCarousel";
+﻿import * as carouselModule from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Carousel.js";
+import * as productData from "/_content/MOSTComputers.UI.Web.Common/js/Product/ProductData.js";
+import * as productDataCommon from "../Common/ProductDataCommon.js";
 
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", onStartOfPage);
@@ -16,7 +15,7 @@ async function onStartOfPage() {
 
     const productDataDialogCarousel = document.querySelector(`[name='${carouselModule.carouselName}']`);
 
-    await productData.initEventsAndCarousel(productDataDialogCarousel);
+    await productData.initEventsAndCarousel(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
     if (!productDataDialogCarousel) return;
 

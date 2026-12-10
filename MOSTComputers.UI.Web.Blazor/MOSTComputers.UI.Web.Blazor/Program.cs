@@ -64,6 +64,8 @@ using Serilog.Sinks.MSSqlServer;
 using ZiggyCreatures.Caching.Fusion;
 using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 using static MOSTComputers.UI.Web.Blazor.Utils.OpenApiUtils;
+using MOSTComputers.UI.Web.Common.Product;
+using MOSTComputers.UI.Web.Common.Promotion;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -633,6 +635,9 @@ builder.Services.AddLocalization();
 builder.Services.AddScoped<ApplicationDataSyncService>();
 
 builder.Services.AddScoped<ValidationMessagesLocalizer>();
+
+builder.Services.AddScoped<ProductDataService>();
+builder.Services.AddScoped<GroupPromotionsDisplayDataService>();
 
 WebApplication app = builder.Build();
 

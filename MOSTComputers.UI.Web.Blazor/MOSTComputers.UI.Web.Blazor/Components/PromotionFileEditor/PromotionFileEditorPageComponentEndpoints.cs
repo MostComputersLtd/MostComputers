@@ -10,7 +10,7 @@ using MOSTComputers.Services.ProductRegister.Models.Requests;
 using MOSTComputers.Services.ProductRegister.Models.Requests.PromotionFile;
 using MOSTComputers.Services.ProductRegister.Models.Responses;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.Contracts;
-using MOSTComputers.UI.Web.Blazor.Components.Primitives;
+using MOSTComputers.UI.Web.Common.Primitives;
 using MOSTComputers.UI.Web.Blazor.Components.Product.Promotion.Files;
 using MOSTComputers.UI.Web.Blazor.Endpoints;
 using MOSTComputers.Utils.OneOf;

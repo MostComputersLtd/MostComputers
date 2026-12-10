@@ -1,5 +1,5 @@
 import * as fetchWithAuthRedirect from "../../../Authentication/FetchWithAuthRedirect.js"
-import * as popup from "../../../Primitives/Popup.js";
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
 import * as dataStore from "./DataStore.js";
 import * as editorChanges from "./EditorChanges.js";
 import * as singlePromotionFilePopup from "./SinglePromotionFilePopup.js";

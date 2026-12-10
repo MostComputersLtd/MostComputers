@@ -68,6 +68,10 @@
     <Folder Include="Models\Search\Product\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\..\MOSTComputers.UI.Web.Common\MOSTComputers.UI.Web.Common.csproj" />
+  </ItemGroup>
+
   <Target Name="CopyPdfDocumentTemplatesOnBuild" AfterTargets="Build">
 	<Copy SourceFiles="@(PdfDocumentTemplates)" DestinationFolder="$(OutputPath)PdfDocumentTemplates\" />
   </Target>

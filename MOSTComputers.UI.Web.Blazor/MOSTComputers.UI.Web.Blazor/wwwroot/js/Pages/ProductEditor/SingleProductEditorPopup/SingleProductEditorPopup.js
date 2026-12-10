@@ -1,9 +1,10 @@
 import * as fetchWithAuthRedirect from "../../../Authentication/FetchWithAuthRedirect.js"
 import * as antiforgeryUtils from "../../../Common/AntiforgeryUtils.js";
-import * as popup from "../../../Primitives/Popup.js";
-import * as popupFullScreenButton from "../../../Primitives/PopupFullScreenButton.js";
-import * as carouselModule from "../../../Primitives/Carousel.js";
-import * as productData from "../../../Product/ProductData.js";
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
+import * as popupFullScreenButton from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/PopupFullScreenButton.js";
+import * as carouselModule from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Carousel.js";
+import * as productData from "/_content/MOSTComputers.UI.Web.Common/js/Product/ProductData.js";
+import * as productDataCommon from "../../../Common/ProductDataCommon.js";
 import * as dataStore from "./DataStore.js"
 import * as editorChanges from "./EditorChanges.js"
 import * as propertiesEditor from "./PropertiesEditor.js"
@@ -396,7 +397,7 @@ async function showProductDataPopupAsync() {
 
     const productDataDialogCarousel = dialog.querySelector(`[name='${carouselModule.carouselName}']`);
 
-    await productData.initEventsAndCarousel(productDataDialogCarousel);
+    await productData.initEventsAndCarousel(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
     dialog.showModal();
 

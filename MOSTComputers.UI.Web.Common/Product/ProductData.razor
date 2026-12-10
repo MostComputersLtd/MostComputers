@@ -552,7 +552,9 @@ else
     {
         if (firstRender && IsRenderedInteractively)
         {
-            _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/Product/ProductData.razor.js");
+            _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+            "import",
+                "./_content/MOSTComputers.UI.Web.Common/Product/ProductData.razor.js");
         }
     }
 

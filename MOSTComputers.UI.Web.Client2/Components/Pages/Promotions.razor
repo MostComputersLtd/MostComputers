@@ -15,8 +15,8 @@
 @inject IGroupPromotionReadService GroupPromotionService
 @inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
 @inject IGroupPromotionProductBindingsService GroupPromotionProductBindingsService
-
 @inject GroupPromotionsDisplayDataService GroupPromotionsDisplayDataService
+
 @inject NavigationManager NavigationManager
 
 <PageTitle>Promotions</PageTitle>
@@ -29,14 +29,14 @@
 
 <div class="group-promotions-page">
 
-@if (_groupPromotionsDisplayData is null)
-{
-    <p>Loading...</p>
-}
-else
-{
-    <GroupPromotionsDisplay Data="_groupPromotionsDisplayData" />
-}
+    @if (_groupPromotionsDisplayData is null)
+    {
+        <p>Loading...</p>
+    }
+    else
+    {
+        <GroupPromotionsDisplay Data="_groupPromotionsDisplayData" />
+    }
 </div>
 
 @code {

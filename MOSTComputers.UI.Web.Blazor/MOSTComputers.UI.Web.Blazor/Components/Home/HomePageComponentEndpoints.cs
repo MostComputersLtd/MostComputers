@@ -1,7 +1,6 @@
 ﻿using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Spreadsheet;
-using DocumentFormat.OpenXml.Validation;
 using Microsoft.AspNetCore.Components.Endpoints;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -24,13 +23,14 @@ using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
 using MOSTComputers.Services.SearchStringOrigin.Models;
 using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
-using MOSTComputers.UI.Web.Blazor.Components.Primitives;
+using MOSTComputers.UI.Web.Common.Primitives;
 using MOSTComputers.UI.Web.Blazor.Endpoints;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
 using MOSTComputers.UI.Web.Blazor.Utils;
 using OneOf;
 using static MOSTComputers.UI.Web.Blazor.Components.Pages.Home;
+using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
 using static MOSTComputers.Utils.Files.FilePathUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Components.Home;
@@ -102,7 +102,8 @@ public static class HomePageComponentEndpoints
         endpointGroup.MapGet("/search/manufacturers/{categoryId:int?}", GetManufacturersForCategoryAsync);
 
         endpointGroup.MapGet("/productXmlDataPopup/{productId:int}", GetProductXmlPopupDataAsync);
-        endpointGroup.MapGet("/productDataPopup/{productId:int}", GetProductDataPopupAsync);
+        // endpointGroup.MapGet("/productDataPopup/{productId:int}", GetProductDataPopupAsync);
+        endpointGroup.MapGet("/productDataPopup/{productId:int}", NEW__GetProductDataPopupAsync);
         endpointGroup.MapGet("/productGroupPromotionPopup/{promotionGroupId:int}", GetProductGroupPromotionPopupAsync);
         endpointGroup.MapGet("/productSearchStringPopup/{productId:int}", GetProductSearchStringPartsPopupAsync);
 
@@ -778,6 +779,98 @@ public static class HomePageComponentEndpoints
         });
     }
 
+    private static async Task<IResult> NEW__GetProductDataPopupAsync(
+        [FromServices] IProductService productService,
+        [FromServices] IProductCharacteristicService productCharacteristicService,
+        [FromServices] IProductPropertyCrudService productPropertyService,
+        [FromServices] IProductImageFileService productImageFileService,
+        [FromServices] IPromotionService promotionService,
+        [FromServices] IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        [FromServices] IGroupPromotionService groupPromotionService,
+        [FromServices] IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
+        [FromServices] ISearchStringOriginService searchStringOriginService,
+        [FromServices] ICurrencyConversionService currencyConversionService,
+        [FromServices] ICurrencyVATService currencyVATService,
+        [FromServices] Common.Product.ProductDataService productDataService,
+        int productId)
+    {
+        Common.Product.ProductDataService.Dependencies dependancies = GetProductDataPopupDependancies(productId);
+
+        Common.Product.ProductData.ItemData? productData = await productDataService.GetDefaultProductDataAsync(
+            productService,
+            productCharacteristicService,
+            productPropertyService,
+            productImageFileService,
+            promotionService,
+            groupPromotionProductBindingsService,
+            groupPromotionService,
+            groupPromotionImageFileDataService,
+            searchStringOriginService,
+            currencyConversionService,
+            currencyVATService,
+            dependancies);
+
+        return new RazorComponentResult<Common.Product.ProductDataPopup>(new
+        {
+            IsVisible = true,
+            MarginOptions = new Common.Primitives.Popup.MarginOptions() { Left = "3vw", Top = "3vh", Right = "3vw", Bottom = "3vh" },
+            ProductData = productData,
+        });
+    }
+
+    public static Common.Product.ProductDataService.Dependencies GetProductDataPopupDependancies(int productId)
+    {
+        return new()
+        {
+            ProductId = productId,
+            ProductPageUrl = $"/product/productData/{productId}",
+            ProductXmlDataUrl = $"/api/product/xml/id={productId}",
+            ShowProductIdData = false,
+
+            GetInfoPromotionPictureUrl = (product) =>
+            {
+                if (product.AlertExpireDate is not null && product.AlertExpireDate < DateTime.Now) return null;
+
+                int? promotionPictureId = product.AlertPictureId;
+
+                if (promotionPictureId is null || promotionPictureId <= 0)
+                {
+                    promotionPictureId = product.PromotionPictureId;
+                }
+
+                if (promotionPictureId is null || promotionPictureId <= 0)
+                {
+                    return null;
+                }
+
+                return PromotionPictureSource.GetPromotionPictureSource(promotionPictureId);
+            },
+
+            GetProductImageUrl = (productImageData) =>
+            {
+                string imageUrl = JoinUrlPath(ProductImageFileDataEndpoints.EndpointGroupRoute, productImageData.FileName);
+
+                return '/' + imageUrl;
+            },
+
+            GetGroupPromotionImageUrl = (promotionImageFile) =>
+            {
+                string imageUrl = JoinUrlPath(GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString());
+
+                imageUrl = QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
+
+                return '/' + imageUrl;
+            },
+
+            GetGroupPromotionHtmlUrl = (groupPromotionContent) =>
+            {
+                string groupPromotionHtmlUrl = JoinUrlPath(GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
+
+                return '/' + groupPromotionHtmlUrl;
+            }
+        };
+    }
+
     private static async Task<List<Product.ProductData.ProductPropertyDisplayData>> GetProductPropertiesFromProductDataAsync(
         int productId,
         int? productCategoryId,
@@ -1154,6 +1247,18 @@ public static class HomePageComponentEndpoints
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     }
 
+    const string _productIdColumnName = "CSTID";
+    const string _productNameColumnName = "Name";
+    const string _productUrlColumnName = "Product URL";
+    const string _quantityColumnName = "Quantity";
+    const string _pricePerUnitColumnName = "Price Per Unit";
+    const string _sumColumnName = "Sum";
+
+    const string _productUrlColumnValue = "View Product";
+
+    const string _white = "FFFFFFFF";
+    const string _black = "FF000000";
+
     private static void ExportHomeOfferToExcel(
         Stream stream,
         HomeOfferExcelData data)
@@ -1166,9 +1271,176 @@ public static class HomePageComponentEndpoints
         WorkbookPart workbookPart = spreadsheetDocument.AddWorkbookPart();
         workbookPart.Workbook = new();
 
+        WorkbookStylesPart stylesPart = workbookPart.AddNewPart<WorkbookStylesPart>();
+
+        stylesPart.Stylesheet = new Stylesheet(
+
+            new Fonts(
+                new Font(),
+                new Font(
+                    new Color { Rgb = "FF0563C1" },
+                    new Underline()
+                )
+            )
+            {
+                Count = 2
+            },
+
+            new Fills(
+                new Fill(new PatternFill { PatternType = PatternValues.None }),
+                new Fill(new PatternFill { PatternType = PatternValues.Gray125 })
+            )
+            {
+                Count = 2
+            },
+
+            new Borders(
+                new Border()
+            )
+            {
+                Count = 1
+            },
+
+            new CellStyleFormats(
+                new CellFormat()
+            )
+            {
+                Count = 1
+            },
+
+            new CellFormats(
+                new CellFormat(),
+                new CellFormat
+                {
+                    FontId = 1,
+                    ApplyFont = true,
+                    Alignment = new Alignment
+                    {
+                        Horizontal = HorizontalAlignmentValues.Center
+                    },
+                    ApplyAlignment = true
+                },
+                new CellFormat
+                {
+                    Alignment = new Alignment
+                    {
+                        Horizontal = HorizontalAlignmentValues.Left
+                    },
+                    ApplyAlignment = true
+                },
+                new CellFormat
+                {
+                    Alignment = new Alignment
+                    {
+                        Horizontal = HorizontalAlignmentValues.Center
+                    },
+                    ApplyAlignment = true
+                }
+            )
+            {
+                Count = 4
+            },
+
+            new CellStyles(
+                new CellStyle
+                {
+                    Name = "Normal",
+                    FormatId = 0,
+                    BuiltinId = 0
+                },
+                new CellStyle
+                {
+                    Name = "Hyperlink",
+                    FormatId = 0,
+                    BuiltinId = 8
+                }
+            )
+            {
+                Count = 2
+            },
+
+            new DifferentialFormats(
+
+                new DifferentialFormat(
+                    new Fill(new PatternFill(
+                        new ForegroundColor { Rgb = _white },
+                        new BackgroundColor { Rgb = _white })
+                    {
+                        PatternType = PatternValues.Solid
+                    }),
+                    new Border(
+                        new LeftBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new RightBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new TopBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new BottomBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new VerticalBorder(new Color { Rgb = _black })
+                        {
+                            Style = BorderStyleValues.Thin
+                        },
+                        new HorizontalBorder(new Color { Rgb = _black })
+                        {
+                            Style = BorderStyleValues.Thin
+                        }
+                    )
+                ),
+
+                new DifferentialFormat(
+                    new Font(
+                        new Bold(),
+                        new Color { Rgb = _white }
+                    ),
+                    new Fill(new PatternFill(
+                        new ForegroundColor { Rgb = "FFC00000" },
+                        new BackgroundColor { Rgb = "FFC00000" })
+                    {
+                        PatternType = PatternValues.Solid
+                    }),
+                    new Border(
+                        new LeftBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new RightBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new TopBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new BottomBorder(new Color { Rgb = _black }) { Style = BorderStyleValues.Thin },
+                        new VerticalBorder(new Color { Rgb = _black })
+                        {
+                            Style = BorderStyleValues.Thin
+                        },
+                        new HorizontalBorder(new Color { Rgb = _black })
+                        {
+                            Style = BorderStyleValues.Thin
+                        }
+                    )
+                )
+            )
+            {
+                Count = 2
+            },
+
+            new TableStyles(
+                new TableStyle(
+                    new TableStyleElement
+                    {
+                        Type = TableStyleValues.WholeTable,
+                        FormatId = 0
+                    },
+                    new TableStyleElement
+                    {
+                        Type = TableStyleValues.HeaderRow,
+                        FormatId = 1
+                    }
+                )
+                {
+                    Name = "HomeOfferRed",
+                    Pivot = false,
+                    Table = true,
+                    Count = 2
+                }
+            )
+        );
+
         WorksheetPart worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
 
         SheetData sheetData = new();
+        Hyperlinks hyperlinks = new();
 
         Row headerRow = new();
 
@@ -1176,45 +1448,56 @@ public static class HomePageComponentEndpoints
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("CSTID"))
+                InlineString = new InlineString(new Text(_productIdColumnName))
             },
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Name"))
+                InlineString = new InlineString(new Text(_productNameColumnName))
             },
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Product URL"))
+                InlineString = new InlineString(new Text(_productUrlColumnName)),
+                StyleIndex = 3
             },
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Quantity"))
+                InlineString = new InlineString(new Text(_quantityColumnName))
             },
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Price Per Unit"))
+                InlineString = new InlineString(new Text(_pricePerUnitColumnName))
             },
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Sum"))
+                InlineString = new InlineString(new Text(_sumColumnName))
             });
 
         sheetData.Append(headerRow);
 
-        foreach (HomeOfferExcelItemData item in data.Items)
+        int productNameMaxLength = 0;
+
+        for (int i = 0; i < data.Items.Count; i++)
         {
+            HomeOfferExcelItemData item = data.Items[i];
+
+            if (item.ProductName?.Length > productNameMaxLength)
+            {
+                productNameMaxLength = item.ProductName.Length;
+            }
+
             Row dataRow = new();
 
             dataRow.Append(
                 new Cell
                 {
                     DataType = CellValues.Number,
-                    CellValue = new CellValue(item.ProductId)
+                    CellValue = new CellValue(item.ProductId),
+                    StyleIndex = 2
                 },
                 new Cell
                 {
@@ -1224,7 +1507,8 @@ public static class HomePageComponentEndpoints
                 new Cell
                 {
                     DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Text(item.ProductSpecUrl))
+                    InlineString = new InlineString(new Text(_productUrlColumnValue)),
+                    StyleIndex = 1
                 },
                 new Cell
                 {
@@ -1243,6 +1527,16 @@ public static class HomePageComponentEndpoints
                 });
 
             sheetData.Append(dataRow);
+
+            string productUrlCellReference = $"C{i + 2}";
+
+            HyperlinkRelationship relationship = worksheetPart.AddHyperlinkRelationship(new Uri(item.ProductSpecUrl), true);
+
+            hyperlinks.Append(new Hyperlink
+            {
+                Reference = productUrlCellReference,
+                Id = relationship.Id
+            });
         }
 
         sheetData.Append(new Row());
@@ -1294,7 +1588,7 @@ public static class HomePageComponentEndpoints
             {
                 CellReference = $"A{sheetData.ChildElements.Count + 1}",
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Offer Number"))
+                InlineString = new InlineString(new Text("Offer Number:"))
             },
             new Cell
             {
@@ -1308,21 +1602,7 @@ public static class HomePageComponentEndpoints
             {
                 CellReference = $"A{sheetData.ChildElements.Count + 1}",
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Additional Info"))
-            },
-            new Cell
-            {
-                CellReference = $"B{sheetData.ChildElements.Count + 1}",
-                DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text(data.AdditionalInfo ?? string.Empty))
-            }));
-
-        sheetData.Append(new Row(
-            new Cell
-            {
-                CellReference = $"A{sheetData.ChildElements.Count + 1}",
-                DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text("Date"))
+                InlineString = new InlineString(new Text("Date:"))
             },
             new Cell
             {
@@ -1331,7 +1611,60 @@ public static class HomePageComponentEndpoints
                 InlineString = new InlineString(new Text(data.Date?.ToString("yyyy-MM-dd") ?? string.Empty))
             }));
 
-        worksheetPart.Worksheet = new Worksheet(sheetData);
+        sheetData.Append(new Row(
+            new Cell
+            {
+                CellReference = $"A{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text("Additional Info:"))
+            },
+            new Cell
+            {
+                CellReference = $"B{sheetData.ChildElements.Count + 1}",
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text(data.AdditionalInfo ?? string.Empty))
+            }));
+
+        Columns columns = new(
+            new Column
+            {
+                Min = 1,
+                Max = 1,
+                Width = 15,
+                CustomWidth = true
+            },
+            new Column
+            {
+                Min = 2,
+                Max = 2,
+                Width = Math.Max(productNameMaxLength, _productNameColumnName.Length) + 2,
+                CustomWidth = true
+            },
+            new Column
+            {
+                Min = 3,
+                Max = 3,
+                Width = Math.Max(_productUrlColumnName.Length, _productUrlColumnValue.Length),
+                CustomWidth = true
+            },
+            new Column
+            {
+                Min = 4,
+                Max = 4,
+                Width = _quantityColumnName.Length + 4,
+                CustomWidth = true
+            },
+            new Column
+            {
+                Min = 5,
+                Max = 5,
+                Width = _pricePerUnitColumnName.Length + 2,
+                CustomWidth = true
+            });
+
+        worksheetPart.Worksheet = new Worksheet(
+            columns,
+            sheetData); 
 
         Sheets sheets = workbookPart.Workbook.AppendChild(new Sheets());
 
@@ -1341,6 +1674,67 @@ public static class HomePageComponentEndpoints
             SheetId = 1,
             Name = "Home Offer"
         });
+
+        if (hyperlinks.ChildElements.Count > 0)
+        {
+            worksheetPart.Worksheet.AppendChild(hyperlinks);
+        }
+
+        if (data.Items.Count > 0)
+        {
+            TableDefinitionPart tableDefinitionPart =
+                worksheetPart.AddNewPart<TableDefinitionPart>();
+
+            Table table = new()
+            {
+                Id = 1,
+                Name = "HomeOfferProducts",
+                DisplayName = "HomeOfferProducts",
+                Reference = $"A1:F{data.Items.Count + 1}"
+            };
+
+            table.AppendChild(
+                new AutoFilter(
+                    new FilterColumn
+                    {
+                        ColumnId = 2,
+                        ShowButton = false
+                    })
+                {
+                    Reference = table.Reference
+                });
+
+            table.AppendChild(new TableColumns(
+                new TableColumn { Id = 1, Name = _productIdColumnName },
+                new TableColumn { Id = 2, Name = _productNameColumnName },
+                new TableColumn { Id = 3, Name = _productUrlColumnName },
+                new TableColumn { Id = 4, Name = _quantityColumnName },
+                new TableColumn { Id = 5, Name = _pricePerUnitColumnName },
+                new TableColumn { Id = 6, Name = _sumColumnName }
+            )
+            {
+                Count = 6
+            });
+
+            table.AppendChild(new TableStyleInfo
+            {
+                Name = "HomeOfferRed",
+                ShowRowStripes = false,
+                ShowColumnStripes = false
+            });
+
+            tableDefinitionPart.Table = table;
+
+            worksheetPart.Worksheet.AppendChild(
+                new TableParts(
+                    new TablePart
+                    {
+                        Id = worksheetPart.GetIdOfPart(tableDefinitionPart)
+                    })
+                {
+                    Count = 1
+                });
+        }
     }
 
     private static void SortProductsFromSecondCategoryUp(List<MOSTComputers.Models.Product.Models.Product> products)

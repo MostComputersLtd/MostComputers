@@ -326,20 +326,6 @@ function printDocumentViaIframe(blob) {
 
 function generateHomeOfferPdfFilename(offerNumber) {
 
-    const filename = generateHomeOfferFileNameWithoutExtension(offerNumber);
-
-    return filename + ".pdf";
-}
-
-function generateHomeOfferExcelSpreadsheetFilename(offerNumber) {
-
-    const filename = generateHomeOfferFileNameWithoutExtension(offerNumber);
-
-    return filename + ".xlsx";
-}
-
-function generateHomeOfferFileNameWithoutExtension(offerNumber) {
-
     let filename = "MOST";
 
     if (offerNumber != null) {
@@ -347,7 +333,19 @@ function generateHomeOfferFileNameWithoutExtension(offerNumber) {
         filename += `_${offerNumber}`;
     }
 
-    return filename;
+    return filename + ".pdf";
+}
+
+function generateHomeOfferExcelSpreadsheetFilename(offerNumber) {
+
+    let filename = "EXCEL";
+
+    if (offerNumber != null) {
+
+        filename += `_${offerNumber}`;
+    }
+
+    return filename + ".xlsx";
 }
 
 async function getHomeOfferPdfFromCurrentData() {

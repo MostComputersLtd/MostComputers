@@ -1,9 +1,20 @@
 ﻿@page "/promotions"
 
 @attribute [ExcludeFromInteractiveRouting]
+@attribute [StreamRendering(false)]
 
+@using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
+@using MOSTComputers.UI.Web.Blazor.Endpoints.Images
+@using MOSTComputers.UI.Web.Common.Promotion
 @using Microsoft.AspNetCore.WebUtilities
 @using Microsoft.Extensions.Primitives
+@using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
+
+@inject IPromotionGroupService PromotionGroupService
+@inject IGroupPromotionReadService GroupPromotionService
+@inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
+@inject IGroupPromotionProductBindingsService GroupPromotionProductBindingsService
+@inject GroupPromotionsDisplayDataService GroupPromotionsDisplayDataService
 
 @inject NavigationManager NavigationManager
 
@@ -16,10 +27,15 @@
 </HeadContent>
 
 <div class="group-promotions-page">
-    <MOSTComputers.UI.Web.Blazor.Components.Promotions.GroupPromotionsDisplay
-        DisplayedGroupId="DisplayedGroupId"
-        FocusedPromotionId="FocusedPromotionId">
-    </MOSTComputers.UI.Web.Blazor.Components.Promotions.GroupPromotionsDisplay>
+
+    @if (_groupPromotionsDisplayData is null)
+    {
+        <p>Loading...</p>
+    }
+    else
+    {
+        <GroupPromotionsDisplay Data="_groupPromotionsDisplayData" />
+    }
 </div>
 
 @code {
@@ -32,7 +48,9 @@
     public int? DisplayedGroupId { get; set; }
     public int? FocusedPromotionId { get; set; }
 
-    protected override void OnInitialized()
+    private GroupPromotionsDisplay.ComponentData? _groupPromotionsDisplayData = null;
+
+    protected override async Task OnInitializedAsync()
     {
         Uri uri = NavigationManager.ToAbsoluteUri(NavigationManager.Uri);
 
@@ -49,5 +67,28 @@
         {
             FocusedPromotionId = focusedPromotionId;
         }
+
+        GroupPromotionsDisplayDataService.Dependancies dependancies = new()
+        {
+            DisplayedGroupId = DisplayedGroupId,
+            FocusedPromotionId = FocusedPromotionId,
+            GetGroupPromotionImageUrl = (promotionImageFile) =>
+            {
+                string imageUrl = JoinUrlPath(
+                    GroupPromotionImageFileEndpoints.EndpointGroupRoute,
+                    promotionImageFile.Id.ToString());
+
+                imageUrl = QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
+
+                return '/' + imageUrl;
+            }
+        };
+
+        _groupPromotionsDisplayData = await GroupPromotionsDisplayDataService.GetDefaultGroupPromotionsDisplayData(
+            PromotionGroupService,
+            GroupPromotionService,
+            GroupPromotionImageFileDataService,
+            GroupPromotionProductBindingsService,
+            dependancies);
     }
 }

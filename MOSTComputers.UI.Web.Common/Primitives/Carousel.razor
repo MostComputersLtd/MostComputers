@@ -347,7 +347,9 @@ else
 
         if (firstRender)
         {
-            _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>("import", "./Components/Primitives/Carousel.razor.js");
+            _jsModule = await JSRuntime.InvokeAsync<IJSObjectReference>(
+            "import",
+            "./_content/MOSTComputers.UI.Web.Common/Primitives/Carousel.razor.js");
 
             _dotNetObjectReference = DotNetObjectReference.Create<Carousel<TItem>>(this);
 

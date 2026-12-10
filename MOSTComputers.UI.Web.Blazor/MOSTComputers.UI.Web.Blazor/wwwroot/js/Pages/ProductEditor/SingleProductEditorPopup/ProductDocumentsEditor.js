@@ -1,6 +1,6 @@
 import * as fetchWithAuthRedirect from "../../../Authentication/FetchWithAuthRedirect.js"
-import * as popup from "../../../Primitives/Popup.js"
-import * as popupFullScreenButton from "../../../Primitives/PopupFullScreenButton.js"
+import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
+import * as popupFullScreenButton from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/PopupFullScreenButton.js";
 import * as validationMessages from "../../../Common/Validation/ValidationMessages.js"
 import * as validationVisualElements from "../../../Common/Validation/ValidationVisualElements.js"
 import * as dataStore from "./DataStore.js";

@@ -27,7 +27,7 @@ using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.
 using MOSTComputers.Services.SearchStringOrigin.Models;
 using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
 using MOSTComputers.UI.Web.Blazor.Components.Product;
-using MOSTComputers.UI.Web.Blazor.Components.Primitives;
+using MOSTComputers.UI.Web.Common.Primitives;
 using MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup;
 using MOSTComputers.UI.Web.Blazor.Endpoints;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Documents;
@@ -40,6 +40,7 @@ using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
 using static MOSTComputers.UI.Web.Blazor.Utils.UrlUtils;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using static MOSTComputers.Utils.Files.FilePathUtils;
+using MOSTComputers.UI.Web.Blazor.Components.Home;
 
 namespace MOSTComputers.UI.Web.Blazor.Components.ProductEditor.Endpoints;
 
@@ -493,7 +494,7 @@ internal static class SingleProductEditorComponentEndpoints
         [FromServices] IProductService productService,
         [FromServices] IPromotionService promotionService,
         [FromServices] IProductCharacteristicService productCharacteristicService,
-        [FromServices] IProductPropertyService productPropertyService,
+        [FromServices] IProductPropertyCrudService productPropertyService,
         [FromServices] IProductImageFileService productImageFileService,
         [FromServices] ISearchStringOriginService searchStringOriginService,
         [FromServices] IGroupPromotionService groupPromotionService,
@@ -501,107 +502,131 @@ internal static class SingleProductEditorComponentEndpoints
         [FromServices] IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
         [FromServices] IPromotionFileService promotionFileService,
         [FromServices] ICurrencyConversionService currencyConversionService,
-        [FromServices] ICurrencyVATService currencyVATService)
+        [FromServices] ICurrencyVATService currencyVATService,
+        [FromServices] Common.Product.ProductDataService productDataService)
     {
-        MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
+        Common.Product.ProductDataService.Dependencies dependancies = HomePageComponentEndpoints.GetProductDataPopupDependancies(productId);
 
-        if (product == null) return Results.NotFound();
+        Common.Product.ProductData.ItemData? productData = await productDataService.GetDefaultProductDataAsync(
+            productService,
+            productCharacteristicService,
+            productPropertyService,
+            productImageFileService,
+            promotionService,
+            groupPromotionProductBindingsService,
+            groupPromotionService,
+            groupPromotionImageFileDataService,
+            searchStringOriginService,
+            currencyConversionService,
+            currencyVATService,
+            dependancies);
 
-        List<ProductCharacteristic> characteristics
-            = await GetRelatedProductCharacteristicsAsync(productCharacteristicService, product.CategoryId);
-
-        List<ProductProperty> properties = await productPropertyService.GetAllInProductAsync(productId);
-
-        List<ProductData.ProductPropertyDisplayData> propertyData = [];
-
-        if (request.ProductProperties != null)
+        return new RazorComponentResult<Common.Product.ProductDataPopup>(new
         {
-            foreach (ProductDataPopupPropertyRequest productProperty in request.ProductProperties)
-            {
-                ProductCharacteristic? characteristic = characteristics.FirstOrDefault(
-                    x => x.Id == productProperty.ProductCharacteristicId);
-
-                if (characteristic == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
-
-                ProductProperty? existingProperty = properties.FirstOrDefault(
-                    x => x.ProductCharacteristicId == productProperty.ProductCharacteristicId);
-
-                ProductData.ProductPropertyDisplayData displayData = new()
-                {
-                    ProductCharacteristic = new()
-                    {
-                        Id = characteristic.Id,
-                        CategoryId = characteristic.CategoryId,
-                        Active = characteristic.Active,
-                        KWPrCh = characteristic.KWPrCh
-                    },
-                    Name = characteristic.Name,
-                    Value = productProperty.Value,
-                    DisplayOrder = existingProperty?.DisplayOrder ?? characteristic.DisplayOrder
-                };
-
-                propertyData.Add(displayData);
-            }
-        } 
-
-        List<ProductData.ProductImageDisplayData> productImages = [];
-
-        if (request.ProductImageUrls != null)
-        {
-            foreach (string imageUrl in request.ProductImageUrls)
-            {
-                ProductData.ProductImageDisplayData imageData = new()
-                {
-                    ImageSrc = imageUrl,
-                };
-
-                productImages.Add(imageData);
-            }
-        }
-
-        ProductData.ProductPriceData? productPriceData = await GetProductPriceDataForPopupAsync(
-            product.Currency, product.Price, currencyConversionService, currencyVATService);
-
-        List<Promotion> promotions = [];
-
-        List<Promotion> productPromotions = await promotionService.GetAllActiveForProductAsync(productId);
-
-        foreach (Promotion promotion in productPromotions)
-        {
-            if (promotion.Id != product.PromotionPid && promotion.Id != product.PromotionRid) continue;
-
-            if ((promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
-                && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now))
-            {
-                promotions.Add(promotion);
-            }
-        }
-
-        List<SearchStringPartOriginData>? searchStringParts = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(
-            product.SearchString, product.CategoryId);
-
-        List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions = await GetRelatedGroupPromotionsAsync(
-            productId, groupPromotionService, groupPromotionProductBindingsService, groupPromotionImageFileDataService);
-
-        HttpRequest httpRequest = httpContext.Request;
-
-        string baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}/";
-
-        return new RazorComponentResult<Home.ProductDataPopup>(new
-        {
-            ProductDataPopupData = new Pages.Home.ProductDataPopupData()
-            {
-                IsVisible = true,
-                Product = product,
-                BaseProductPagePath = baseUrl,
-                ProductDataPopupPriceData = productPriceData,
-                ProductProperties = propertyData,
-                ProductImages = productImages,
-                ProductRelatedGroupPromotions = productRelatedGroupPromotions,
-                Promotions = productPromotions,
-                ProductSearchStringParts = searchStringParts,
-            }
+            IsVisible = true,
+            MarginOptions = new Common.Primitives.Popup.MarginOptions() { Left = "3vw", Top = "3vh", Right = "3vw", Bottom = "3vh" },
+            ProductData = productData,
         });
+
+        // MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
+        //
+        // if (product == null) return Results.NotFound();
+        //
+        // List<ProductCharacteristic> characteristics
+        //     = await GetRelatedProductCharacteristicsAsync(productCharacteristicService, product.CategoryId);
+        //
+        // List<ProductProperty> properties = await productPropertyService.GetAllInProductAsync(productId);
+        //
+        // List<ProductData.ProductPropertyDisplayData> propertyData = [];
+        //
+        // if (request.ProductProperties != null)
+        // {
+        //     foreach (ProductDataPopupPropertyRequest productProperty in request.ProductProperties)
+        //     {
+        //         ProductCharacteristic? characteristic = characteristics.FirstOrDefault(
+        //             x => x.Id == productProperty.ProductCharacteristicId);
+        //
+        //         if (characteristic == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+        //
+        //         ProductProperty? existingProperty = properties.FirstOrDefault(
+        //             x => x.ProductCharacteristicId == productProperty.ProductCharacteristicId);
+        //
+        //         ProductData.ProductPropertyDisplayData displayData = new()
+        //         {
+        //             ProductCharacteristic = new()
+        //             {
+        //                 Id = characteristic.Id,
+        //                 CategoryId = characteristic.CategoryId,
+        //                 Active = characteristic.Active,
+        //                 KWPrCh = characteristic.KWPrCh
+        //             },
+        //             Name = characteristic.Name,
+        //             Value = productProperty.Value,
+        //             DisplayOrder = existingProperty?.DisplayOrder ?? characteristic.DisplayOrder
+        //         };
+        //
+        //         propertyData.Add(displayData);
+        //     }
+        // } 
+        //
+        // List<ProductData.ProductImageDisplayData> productImages = [];
+        //
+        // if (request.ProductImageUrls != null)
+        // {
+        //     foreach (string imageUrl in request.ProductImageUrls)
+        //     {
+        //         ProductData.ProductImageDisplayData imageData = new()
+        //         {
+        //             ImageSrc = imageUrl,
+        //         };
+        //
+        //         productImages.Add(imageData);
+        //     }
+        // }
+        //
+        // ProductData.ProductPriceData? productPriceData = await GetProductPriceDataForPopupAsync(
+        //     product.Currency, product.Price, currencyConversionService, currencyVATService);
+        //
+        // List<Promotion> promotions = [];
+        //
+        // List<Promotion> productPromotions = await promotionService.GetAllActiveForProductAsync(productId);
+        //
+        // foreach (Promotion promotion in productPromotions)
+        // {
+        //     if (promotion.Id != product.PromotionPid && promotion.Id != product.PromotionRid) continue;
+        //
+        //     if ((promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
+        //         && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now))
+        //     {
+        //         promotions.Add(promotion);
+        //     }
+        // }
+        //
+        // List<SearchStringPartOriginData>? searchStringParts = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(
+        //     product.SearchString, product.CategoryId);
+        //
+        // List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions = await GetRelatedGroupPromotionsAsync(
+        //     productId, groupPromotionService, groupPromotionProductBindingsService, groupPromotionImageFileDataService);
+        //
+        // HttpRequest httpRequest = httpContext.Request;
+        //
+        // string baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}/";
+        //
+        // return new RazorComponentResult<Home.ProductDataPopup>(new
+        // {
+        //     ProductDataPopupData = new Pages.Home.ProductDataPopupData()
+        //     {
+        //         IsVisible = true,
+        //         Product = product,
+        //         BaseProductPagePath = baseUrl,
+        //         ProductDataPopupPriceData = productPriceData,
+        //         ProductProperties = propertyData,
+        //         ProductImages = productImages,
+        //         ProductRelatedGroupPromotions = productRelatedGroupPromotions,
+        //         Promotions = productPromotions,
+        //         ProductSearchStringParts = searchStringParts,
+        //     }
+        // });
     }
 
     private static async Task<List<ProductCharacteristic>> GetRelatedProductCharacteristicsAsync(

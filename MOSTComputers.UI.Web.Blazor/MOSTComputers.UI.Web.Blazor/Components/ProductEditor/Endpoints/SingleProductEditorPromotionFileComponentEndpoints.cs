@@ -6,7 +6,7 @@ using MOSTComputers.Models.Product.Models.Promotions.Files;
 using MOSTComputers.Services.ProductRegister.Services.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.Contracts;
-using MOSTComputers.UI.Web.Blazor.Components.Primitives;
+using MOSTComputers.UI.Web.Common.Primitives;
 using MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup;
 using MOSTComputers.UI.Web.Blazor.Components.PromotionFileEditor;
 using OneOf;

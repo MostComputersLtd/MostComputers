@@ -1,13 +1,13 @@
 ﻿@using MOSTComputers.Models.Product.Models;
-@using MOSTComputers.UI.Web.Blazor.Components.Primitives
-@using MOSTComputers.UI.Web.Blazor.Components.Product.SearchString
+@using MOSTComputers.UI.Web.Common.Primitives
+@using MOSTComputers.UI.Web.Common.Product.SearchString
 @using static MOSTComputers.UI.Web.Blazor.Components.Pages.Home
 
 @{
     Product product = ProductSearchStringPartsPopupData.Product;
 }
 
-<Popup @bind-IsVisible="ProductSearchStringPartsPopupData.IsVisible"
+<Popup IsVisible="ProductSearchStringPartsPopupData.IsVisible"
     PopupMarginOptions="PopupMarginOptions">
     <HeaderContent>
         <div class="full-parent-width full-parent-height d-flex flex-row align-items-center">
