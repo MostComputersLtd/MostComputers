@@ -69,7 +69,7 @@ public static class HomePageComponentEndpoints
         return endpointGroup;
     }
 
-    private static async Task<JsonResult> GetManufacturersForCategoryAsync(
+    private static async Task<IResult> GetManufacturersForCategoryAsync(
         [FromRoute(Name = "categoryId")] int? categoryId,
         [FromServices] IProductSearchService productSearchService,
         IManufacturerService manufacturerService)
@@ -110,12 +110,7 @@ public static class HomePageComponentEndpoints
                 displayName = x.RealCompanyName,
             });
 
-        JsonResult result = new(manufacturerSearchResponses)
-        {
-            StatusCode = 200
-        };
-
-        return result;
+        return Results.Json(manufacturerSearchResponses, statusCode: 200);
     }
 
     private static async Task<IResult> GetProductTableForSearchedProductsAsync(
@@ -553,7 +548,7 @@ public static class HomePageComponentEndpoints
         {
             ProductId = productId,
             ProductPageUrl = $"/product/productData/{productId}",
-            ProductXmlDataUrl = $"/api/product/xml/{productId}",
+            ProductXmlDataUrl = $"/api/product/xml/id={productId}",
             ShowProductIdData = false,
 
             GetInfoPromotionPictureUrl = (product) =>

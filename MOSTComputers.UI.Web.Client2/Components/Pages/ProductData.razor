@@ -1,4 +1,5 @@
 @page "/product/productData/{ProductId:int}"
+@page "/preview_most.php"
 
 @attribute [ExcludeFromInteractiveRouting]
 @attribute [StreamRendering(false)]
@@ -31,7 +32,7 @@
 @inject ICurrencyConversionService CurrencyConversionService
 @inject ProductDataService ProductDataService
 
-@inject NavigationManager NavigationManager
+@inject IHttpContextAccessor HttpContextAccessor
 
 @{
     string productNameInPageTitle = "Product Data";
@@ -90,9 +91,14 @@ else
 
 @code {
 
+    private const string _legacySiteUrl = "/preview_most.php";
+
     private const string _pageScriptUrl = "js/Pages/ProductData.js";
 
-    [Parameter] public required int? ProductId { get; set; }
+    [Parameter] public int? ProductId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "mid")]
+    public int? ProductIdFromLegacyUrl { get; set; }
 
     private MOSTComputers.UI.Web.Common.Product.ProductData.ItemData? _productData { get; set; }
 
@@ -103,6 +109,11 @@ else
 
     private async Task SetProductDataAsync()
     {
+        if (HttpContextAccessor.HttpContext!.Request.Path == _legacySiteUrl)
+        {
+            ProductId = ProductIdFromLegacyUrl;
+        }
+
         if (ProductId == null) return;
 
         int productId = ProductId.Value;
@@ -111,7 +122,7 @@ else
         {
             ProductId = productId,
             ProductPageUrl = $"/product/productData/{productId}",
-            ProductXmlDataUrl = $"/api/product/xml/{productId}",
+            ProductXmlDataUrl = $"/api/product/xml/id={productId}",
             ShowProductIdData = true,
 
             GetInfoPromotionPictureUrl = (product) =>

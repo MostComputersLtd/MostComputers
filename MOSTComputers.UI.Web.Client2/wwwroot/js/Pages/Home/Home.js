@@ -689,7 +689,7 @@ async function setManufacturersForCategory() {
         manufacturerSelect.remove(i);
     }
 
-    data.forEach(manufacturer => {
+    for (const manufacturer of data) {
 
         const option = document.createElement("option");
 
@@ -697,7 +697,7 @@ async function setManufacturersForCategory() {
         option.textContent = manufacturer.displayName;
 
         manufacturerSelect.appendChild(option);
-    });
+    }
 }
 
 function getProductXmlSearchOptions(searchData, categoryId, manufacturerId, selectAvailableProductsOnly) {

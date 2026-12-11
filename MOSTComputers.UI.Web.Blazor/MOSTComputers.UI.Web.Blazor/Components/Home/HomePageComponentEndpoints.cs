@@ -1149,28 +1149,7 @@ public static class HomePageComponentEndpoints
         Stream fileStream = await pdfHomeOfferFileGeneratorService.CreateHomeOfferPdfAndGetStreamAsync(homeOfferData);
 
         return Results.File(fileStream, "application/pdf");
-    }
-
-    private sealed class HomeOfferExcelData
-    {
-        public required string OfferNumber { get; set; }
-        public string? AdditionalInfo { get; init; }
-        public DateTime? Date { get; set; }
-        public List<HomeOfferExcelItemData> Items { get; set; } = new();
-        public required decimal TotalNetPrice { get; set; }
-        public required decimal TotalVatPrice { get; set; }
-        public required decimal TotalPrice { get; set; }
-    }
-
-    private sealed class HomeOfferExcelItemData
-    {
-        public required int ProductId { get; set; }
-        public string? ProductName { get; set; }
-        public required string ProductSpecUrl { get; set; }
-        public int Quantity { get; set; }
-        public decimal PricePerUnit { get; set; }
-        public required decimal LineNetPrice { get; set; }
-    }
+    } 
 
     private static async Task<IResult> GetExcelFromHomeOfferPageDataAsync(
         HttpContext httpContext,
@@ -1245,6 +1224,27 @@ public static class HomePageComponentEndpoints
         return Results.File(
             memoryStream,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    }
+
+    private sealed class HomeOfferExcelData
+    {
+        public required string OfferNumber { get; set; }
+        public string? AdditionalInfo { get; init; }
+        public DateTime? Date { get; set; }
+        public List<HomeOfferExcelItemData> Items { get; set; } = new();
+        public required decimal TotalNetPrice { get; set; }
+        public required decimal TotalVatPrice { get; set; }
+        public required decimal TotalPrice { get; set; }
+    }
+
+    private sealed class HomeOfferExcelItemData
+    {
+        public required int ProductId { get; set; }
+        public string? ProductName { get; set; }
+        public required string ProductSpecUrl { get; set; }
+        public int Quantity { get; set; }
+        public decimal PricePerUnit { get; set; }
+        public required decimal LineNetPrice { get; set; }
     }
 
     const string _productIdColumnName = "CSTID";
