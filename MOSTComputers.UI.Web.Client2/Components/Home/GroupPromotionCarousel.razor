@@ -18,6 +18,8 @@
     string itemWidthPercentString = $"{itemWidthPercent}%;";
 
     int indicatorCount = (int)Math.Ceiling((decimal)Data.Items.Count / Data.DisplayedItemsCount);
+
+    int imagesStartIndex = 0;
 }
 
 <div id="@Data.CarouselId"
@@ -42,9 +44,24 @@
             string transformStyle = isActive ? $"translateX({i * 100}%)" : $"translateX({Data.DisplayedItemsCount * 100}%)";
             string itemActiveClass = isActive ? "active-carousel-item" : string.Empty;
 
+            List<GroupPromotionCarouselItem.PopupItemImageData> images = [];
+
+            foreach (string imageUrl in carouselItem.ImageUrls)
+            {
+                GroupPromotionCarouselItem.PopupItemImageData popupItemImageData = new()
+                {
+                    ImageUrl = imageUrl,
+                    LazyLoad = imagesStartIndex > Data.DisplayedItemsCount,
+                };
+
+                images.Add(popupItemImageData);
+
+                imagesStartIndex++;
+            }
+
             GroupPromotionCarouselItem.PopupItemData itemData = new()
             {
-                ImageUrls = carouselItem.ImageUrls,
+                Images = images,
                 PromotionGroupId = carouselItem.PromotionGroupId,
                 PromotionId = carouselItem.PromotionId,
             };

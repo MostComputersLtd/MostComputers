@@ -15,11 +15,11 @@ async function onStartOfPage() {
 
     const productDataDialogCarousel = document.querySelector(`[name='${carouselModule.carouselName}']`);
 
-    await productData.initEventsAndCarousel(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
+    productData.initEventsAndCarouselNavigation(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
     if (!productDataDialogCarousel) return;
 
-    await productData.resizeHtmlContentInCarousel(productDataDialogCarousel);
+    await productData.initCarouselAutoSlideAndHtmlContentAsync(productDataDialogCarousel);
 }
 
 function handleVisibilityChange() {

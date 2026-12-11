@@ -22,7 +22,7 @@ const htmlContentInCarouselContainerClass = "carousel-html-content-container";
 const htmlContentInCarouselIndicatorItemClass = "carousel-indicator-html-content-item";
 const htmlContentInCarouselIndicatorContainerClass = "carousel-indicator-html-content-container";
 
-export async function initEventsAndCarousel(carousel, openGroupPromotionRelatedProductsPopupFunc) {
+export function initEventsAndCarouselNavigation(carousel, openGroupPromotionRelatedProductsPopupFunc) {
 
     const copyLinkButton = document.getElementById(copyLinkButtonId);
     const openGroupPromotionRelatedProductsPopupButton = document.getElementById(openGroupPromotionRelatedProductsPopupButtonId);
@@ -43,9 +43,14 @@ export async function initEventsAndCarousel(carousel, openGroupPromotionRelatedP
         }
 
         carouselModule.initNavigationEvents(carousel);
+    }
+}
 
-        await carouselModule.initAutoSlideEventsAsync(carousel, true, true);
-    } 
+export async function initCarouselAutoSlideAndHtmlContentAsync(carousel) {
+
+    await carouselModule.initAutoSlideEventsAsync(carousel, true, true);
+
+    await resizeHtmlContentInCarousel(carousel);
 }
 
 export function onDocumentVisibilityChange(carousel) {
@@ -66,6 +71,29 @@ function openCarouselIndicatorDataUrlInNewWindow(e) {
     const url = e.currentTarget.getAttribute(carouselIndicatorImageOrHtmlContentUrlAttribute);
 
     urlUtils.openDataUrlInNewWindow(url);
+}
+
+export async function waitForHtmlContentInCarousel(carousel) {
+
+    const htmlItemsInCarouselViewport = [...carousel.getElementsByClassName(htmlContentInCarouselItemClass)];
+
+    if (htmlItemsInCarouselViewport.length === 0) return;
+
+    const htmlItemsInCarouselIndicators = [...carousel.getElementsByClassName(htmlContentInCarouselIndicatorItemClass)];
+
+    for (const htmlItem of htmlItemsInCarouselIndicators) {
+
+        const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselIndicatorContainerClass}`)
+
+        await carouselModule.waitForAllImagesInContainerToDecode(htmlContainer);
+    }
+
+    for (const htmlItem of htmlItemsInCarouselViewport) {
+
+        const htmlContainer = htmlItem.querySelector(`.${htmlContentInCarouselContainerClass}`)
+
+        await carouselModule.waitForAllImagesInContainerToDecode(htmlContainer);
+    } 
 }
 
 export async function resizeHtmlContentInCarousel(carousel) {

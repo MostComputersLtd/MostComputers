@@ -2,8 +2,11 @@
     <nav class="custom-navbar nav-with-scrollable-part">
 
         <a class="navbar-brand" href="/" data-enhance-nav="false">
-            <img class="navbar-brand-image navbar-brand-image-big" src="@Assets["img/Logos/logo-navbar-big.svg"]" />
-            <img class="navbar-brand-image navbar-brand-image-small" src="@Assets["img/Logos/logo-navbar-small.svg"]" />
+            <img src="@Assets["img/Logos/logo-navbar-big.svg"]"
+                fetchpriority="high"
+                class="navbar-brand-image navbar-brand-image-big" />
+            <img src="@Assets["img/Logos/logo-navbar-small.svg"]"
+                class="navbar-brand-image navbar-brand-image-small" />
         </a>
 
         <address class="navbar-brand-contacts">

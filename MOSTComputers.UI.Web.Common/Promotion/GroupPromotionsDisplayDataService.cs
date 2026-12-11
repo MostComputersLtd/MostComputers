@@ -14,7 +14,7 @@ public sealed class GroupPromotionsDisplayDataService
         public required Func<GroupPromotionImageFileData, string> GetGroupPromotionImageUrl { get; init; }
     }
 
-    public async Task<ComponentData> GetDefaultGroupPromotionsDisplayData(
+    public async Task<ComponentData> GetDefaultGroupPromotionsDisplayDataAsync(
         IPromotionGroupService promotionGroupService,
         IGroupPromotionReadService groupPromotionService,
         IGroupPromotionImageFileDataService groupPromotionImageFileDataService,

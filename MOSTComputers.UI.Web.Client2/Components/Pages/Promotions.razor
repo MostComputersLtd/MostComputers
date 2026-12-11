@@ -29,11 +29,7 @@
 
 <div class="group-promotions-page">
 
-    @if (_groupPromotionsDisplayData is null)
-    {
-        <p>Loading...</p>
-    }
-    else
+    @if (_groupPromotionsDisplayData is not null)
     {
         <GroupPromotionsDisplay Data="_groupPromotionsDisplayData" />
     }
@@ -86,7 +82,7 @@
             }
         };
 
-        _groupPromotionsDisplayData = await GroupPromotionsDisplayDataService.GetDefaultGroupPromotionsDisplayData(
+        _groupPromotionsDisplayData = await GroupPromotionsDisplayDataService.GetDefaultGroupPromotionsDisplayDataAsync(
             PromotionGroupService,
             GroupPromotionService,
             GroupPromotionImageFileDataService,

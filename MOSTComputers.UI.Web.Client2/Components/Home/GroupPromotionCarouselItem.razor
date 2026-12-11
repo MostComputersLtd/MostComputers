@@ -1,11 +1,16 @@
 <div class="group-promotions-carousel-item">
 
-	@foreach (string imageUrl in ItemData.ImageUrls)
+	@foreach (PopupItemImageData image in ItemData.Images)
 	{
+        string imageUrl = image.ImageUrl;
+
 		<a class="group-promotions-carousel-image-link"
 			href="/promotions?displayedGroupId=@(ItemData.PromotionGroupId)&focusedPromotionId=@(ItemData.PromotionId)"
             data-enhance-nav="false">
-			<img class="group-promotions-carousel-image" src="@imageUrl" />
+			<img src="@imageUrl"
+                class="group-promotions-carousel-image"
+                loading="@(image.LazyLoad ? "lazy" : "eager")"
+                fetchpriority="@(image.LazyLoad ? "low" : "high")" />
 		</a>
 	}
 </div>
@@ -14,10 +19,16 @@
 
 	public class PopupItemData
 	{
-		public required List<string> ImageUrls { get; set; }
+        public required List<PopupItemImageData> Images { get; set; }
 		public int? PromotionId { get; set; }
 		public required int PromotionGroupId { get; set; }
 	}
+
+    public class PopupItemImageData
+    {
+        public required string ImageUrl { get; set; }
+        public required bool LazyLoad { get; set; }
+    }
 
 	[Parameter, EditorRequired] public required PopupItemData ItemData { get; set; }
 }
