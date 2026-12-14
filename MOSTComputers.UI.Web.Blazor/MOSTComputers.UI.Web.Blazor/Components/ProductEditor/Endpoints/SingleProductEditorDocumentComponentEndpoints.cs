@@ -50,7 +50,9 @@ internal static class SingleProductEditorDocumentComponentEndpoints
 
         if (previewUrlValue.Count == 0)
         {
-            return Results.BadRequest("A preview url is required");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "A preview url is required");
         }
 
         string previewUrl = previewUrlValue[0]!;
@@ -60,14 +62,18 @@ internal static class SingleProductEditorDocumentComponentEndpoints
         if (productIdValue.Count == 0
             || !int.TryParse(productIdValue[0], out int productId))
         {
-            return Results.BadRequest("An index is required");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "An index is required");
         }
 
         IFormFileCollection? selectedFiles = form.Files;
 
         if (selectedFiles == null || selectedFiles.Count == 0)
         {
-            return Results.BadRequest("A file is required");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "A file is required");
         }
 
         IFormFile? file = selectedFiles[0];
@@ -77,7 +83,9 @@ internal static class SingleProductEditorDocumentComponentEndpoints
             || file.Length > _productDocumentFileUploadSize
             || file.ContentType != "application/pdf")
         {
-            return Results.BadRequest("Missing or invalid file");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Missing or invalid file");
         }
 
         string editorId = GenerateDocumentIdForNewDocument();
@@ -116,20 +124,24 @@ internal static class SingleProductEditorDocumentComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         if (productDocumentPopupRequest == null
             || string.IsNullOrWhiteSpace(productDocumentPopupRequest.FileUrl)
             || !Uri.TryCreate(productDocumentPopupRequest.FileUrl, UriKind.RelativeOrAbsolute, out Uri? fileUri))
         {
-            return Results.BadRequest("Missing or invalid document url");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Missing or invalid document url");
         }
 
         if (fileUri.IsAbsoluteUri
             && !_validIFrameUriSchemes.Contains(fileUri.Scheme))
         {
-            return Results.BadRequest("Missing or invalid document url");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Missing or invalid document url");
         }
 
         return new RazorComponentResult<ProductDocumentPopup>(new

@@ -25,7 +25,9 @@ public static class ProductImageFileDataEndpoints
     {
         if (string.IsNullOrWhiteSpace(fullFileName))
         {
-            return Results.BadRequest("The file name cannot be null or empty.");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "The file name cannot be null or empty.");
         }
 
         fullFileName = Path.GetFileName(fullFileName);
@@ -43,8 +45,10 @@ public static class ProductImageFileDataEndpoints
         return getImageFileDataResult.Match(
             fileStream =>
             {
-                return Results.File(fileStream, contentType!);
+                return Results.File(fileStream, contentType);
             },
-            fileDoesntExistResult => Results.NotFound(fileDoesntExistResult.FileName));
+            fileDoesntExistResult => Results.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                detail: $"File {fileDoesntExistResult.FileName} was not found."));
     }
 }

@@ -110,7 +110,8 @@ internal sealed class ProductDocumentFileService : IProductDocumentFileService
             Description = createRequest.Description,
         };
 
-        OneOf<ProductDocument, UnexpectedFailureResult> recordCreateResult = await _productDocumentRepository.InsertAsync(productDocumentCreateRequest);
+        OneOf<ProductDocument, UnexpectedFailureResult> recordCreateResult
+            = await _productDocumentRepository.InsertAsync(productDocumentCreateRequest);
 
         if (!recordCreateResult.IsT0)
         {

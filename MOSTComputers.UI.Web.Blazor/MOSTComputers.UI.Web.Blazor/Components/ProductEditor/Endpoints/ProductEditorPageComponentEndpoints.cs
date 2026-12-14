@@ -109,7 +109,7 @@ internal static class ProductEditorPageComponentEndpoints
     {
         MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
 
-        if (product == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+        if (product == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         Pages.ProductEditor.ProductEditorProductData productEditorData
             = await productEditorDataService.GetProductEditorProductDataAsync(product);
@@ -342,7 +342,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         return new RazorComponentResult<ProductEditorProductXmlDataPopup>(new
@@ -365,7 +365,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<Promotion> promotions = await promotionService.GetAllActiveForProductAsync(productId);
@@ -391,7 +391,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         return new RazorComponentResult<ProductEditorInfoPromotionPopup>(new
@@ -413,7 +413,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<ProductImageData> images = await productImageService.GetAllInProductWithoutFileDataAsync(productId);
@@ -438,7 +438,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<ProductImageFileData> imageFiles = await productImageFileService.GetAllInProductAsync(productId);
@@ -463,7 +463,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<ProductProperty> properties = await productPropertyService.GetAllInProductAsync(productId);
@@ -488,7 +488,7 @@ internal static class ProductEditorPageComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<SearchStringPartOriginData>? searchStringParts;

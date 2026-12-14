@@ -28,7 +28,9 @@ internal static class GroupPromotionImageFileEndpoints
 
         if (promotionFile is null)
         {
-            return Results.NotFound(imageId);
+            return Results.Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                detail: $"Image (ID: {imageId}) was not found.");
         }
 
         EntityTagHeaderValue eTag = new($"\"promotion-group-image-file-version-{promotionFile.Version}\"", false);

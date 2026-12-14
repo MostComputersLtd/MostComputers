@@ -259,7 +259,7 @@
 
                             @if (relatedPromotionFile?.PromotionFileInfoData?.FileName is not null)
                             {
-                                string promotionFileDataRoute = $"/api/images/promotionFileData/{relatedPromotionFile.PromotionFileInfoData.FileName}";
+                                string promotionFileDataRoute = $"/api/images/promotionFileData/{relatedPromotionFile.PromotionFileInfoData.Id}";
 
                                 <div class="promotion-product-file-name-container">
                                     <p class="promotion-product-file-name-text">Promo:</p>
@@ -1485,9 +1485,9 @@
         {
             imageDataRoute = $"/api/images/imageFileData/{imageListItem.RelatedImageFile.FileName}";
         }
-        else if (imageListItem.RelatedPromotionFile?.PromotionFileInfoData?.FileName is not null)
+        else if (imageListItem.RelatedPromotionFile?.PromotionFileInfoData?.Id is not null)
         {
-            imageDataRoute = $"/api/images/promotionFileData/{imageListItem.RelatedPromotionFile.PromotionFileInfoData.FileName}";
+            imageDataRoute = $"/api/images/promotionFileData/{imageListItem.RelatedPromotionFile.PromotionFileInfoData.Id}";
         }
 
         return imageDataRoute;

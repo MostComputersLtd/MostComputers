@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using MOSTComputers.Services.Caching.Configuration;
 using MOSTComputers.Services.Currencies;
 using MOSTComputers.Services.Currencies.Contracts;
@@ -107,6 +108,49 @@ builder.Services.AddGroupPromotionFileManager(groupPromotionFileFolderFilePath!)
 builder.Services.AddScoped<ICurrencyVATPercentageProvider, CurrencyVATPercentageProvider>();
 builder.Services.AddScoped<ICurrencyVATService, CurrencyVATService>();
 builder.Services.AddScoped<ICurrencyConversionService, CurrencyConversionService>();
+
+builder.Services.AddProblemDetails(options =>
+{
+    options.CustomizeProblemDetails = context =>
+    {
+        HttpRequest request = context.HttpContext.Request;
+
+        context.ProblemDetails.Instance = $"{request.Method} {request.Scheme}://{request.Host}{request.PathBase}{request.Path}";
+
+        context.ProblemDetails.Extensions.TryAdd("requestId", context.HttpContext.TraceIdentifier);
+        context.ProblemDetails.Extensions.TryAdd("connectionId", context.HttpContext.Connection.Id);
+    };
+});
+
+ServiceDescriptor originalDescriptor =
+    builder.Services.Single(x => x.ServiceType == typeof(IProblemDetailsWriter));
+
+builder.Services.Remove(originalDescriptor);
+
+if (originalDescriptor.ImplementationType != null)
+{
+    builder.Services.AddKeyedSingleton(
+        typeof(IProblemDetailsWriter),
+        CustomJsonProblemDetailsWriter.DefaultProblemDetailsWriterKey,
+        originalDescriptor.ImplementationType);
+}
+else if (originalDescriptor.ImplementationFactory != null)
+{
+    builder.Services.AddKeyedSingleton(
+        typeof(IProblemDetailsWriter),
+        CustomJsonProblemDetailsWriter.DefaultProblemDetailsWriterKey,
+        (serviceProvider, _) => originalDescriptor.ImplementationFactory(serviceProvider));
+}
+else
+{
+    builder.Services.AddKeyedSingleton(
+        typeof(IProblemDetailsWriter),
+        CustomJsonProblemDetailsWriter.DefaultProblemDetailsWriterKey,
+        originalDescriptor.ImplementationInstance!);
+}
+
+builder.Services.TryAddEnumerable(
+    ServiceDescriptor.Singleton<IProblemDetailsWriter, CustomJsonProblemDetailsWriter>());
 
 builder.Services.AddScoped<ProductDataService>();
 builder.Services.AddScoped<GroupPromotionsDisplayDataService>();

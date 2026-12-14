@@ -32,7 +32,7 @@ public static class GroupPromotionHtmlEndpoints
 
         if (groupPromotion == null || string.IsNullOrEmpty(groupPromotion.HtmlContent))
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
 
         List<GroupPromotionImageFileData> groupPromotionImages = await groupPromotionImageFileDataService.GetAllInPromotionAsync(promotionId);

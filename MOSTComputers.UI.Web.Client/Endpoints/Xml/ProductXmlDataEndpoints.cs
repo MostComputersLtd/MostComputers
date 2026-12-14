@@ -154,7 +154,7 @@ public static class ProductXmlDataEndpoints
         [FromServices] IProductSearchService productSearchService,
         [FromServices] IProductToXmlService productXmlService)
     {
-        if (manufacturerId == null) return Results.NotFound();
+        if (manufacturerId == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         HttpRequest request = httpContext.Request;
 
@@ -195,7 +195,7 @@ public static class ProductXmlDataEndpoints
         [FromServices] IProductSearchService productSearchService,
         [FromServices] IProductToXmlService productXmlService)
     {
-        if (categoryId == null) return Results.NotFound();
+        if (categoryId == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         HttpRequest request = httpContext.Request;
 

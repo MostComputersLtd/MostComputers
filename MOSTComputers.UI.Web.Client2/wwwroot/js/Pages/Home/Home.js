@@ -111,7 +111,7 @@ function initEvents() {
     const downloadXmlButton = document.getElementById(downloadXmlButtonId);
     const downloadXmlForSelectionButton = document.getElementById(downloadXmlForSelectionButtonId);
     const downloadXmlForAllProductsButton = document.getElementById(downloadXmlForAllProductsButtonId);
-    
+
     // const productDataDialogContent = document.getElementById(productDataDialogContentId);
 
     categorySelect.addEventListener("change", onCategorySelectChanged);

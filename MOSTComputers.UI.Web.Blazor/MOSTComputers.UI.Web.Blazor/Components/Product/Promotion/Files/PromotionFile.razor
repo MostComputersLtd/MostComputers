@@ -103,7 +103,7 @@ else
 
         public struct FromExistingFile
         {
-            public required string ExistingFileName { get; set; }
+            public required int ExistingFileId { get; set; }
             public required string ExistingFileContentType { get; set; }
         }
 
@@ -113,13 +113,13 @@ else
             public required string NewFileContentType { get; set; }
         }
 
-        public static FilePathOptions CreateForExistingFile(string existingFileName, string existingFileContentType)
+        public static FilePathOptions CreateForExistingFile(int existingFileId, string existingFileContentType)
         {
             return new FilePathOptions()
             {
                 FilePathOption = new FromExistingFile()
                 {
-                    ExistingFileName = existingFileName,
+                    ExistingFileId = existingFileId,
                     ExistingFileContentType = existingFileContentType,
                 },
             };
@@ -151,7 +151,7 @@ else
             return FilePathOption.Match(
                 fromExistingFile =>
                 {
-                    return fromExistingFile.ExistingFileName == other.FilePathOption.AsT0.ExistingFileName
+                    return fromExistingFile.ExistingFileId == other.FilePathOption.AsT0.ExistingFileId
                         && fromExistingFile.ExistingFileContentType == other.FilePathOption.AsT0.ExistingFileContentType;
                 },
                 fromOtherFile =>
@@ -167,7 +167,7 @@ else
                 fromExistingFile =>
                 {
                     return HashCode.Combine(
-                        fromExistingFile.ExistingFileName.GetHashCode(StringComparison.OrdinalIgnoreCase),
+                        fromExistingFile.ExistingFileId.GetHashCode(),
                         fromExistingFile.ExistingFileContentType.GetHashCode(StringComparison.OrdinalIgnoreCase)
                     );
                 },
@@ -211,7 +211,7 @@ else
     private void SetPromotionFileData()
     {
         _fileUrl = FileOptions.FilePathOption.Match(
-            fromExistingFile => $"/api/images/promotionFileData/{fromExistingFile.ExistingFileName}",
+            fromExistingFile => $"/api/images/promotionFileData/{fromExistingFile.ExistingFileId}",
             fromOtherFile => fromOtherFile.NewFileUrl);
         
         _promotionFileDisplayType = GetPromotionFileDisplayTypeFromOptions(FileOptions);

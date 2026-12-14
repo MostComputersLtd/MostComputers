@@ -45,7 +45,7 @@
             @if (readonlyItemData.PromotionFileInfo != null)
             {
                 <PromotionFile FileOptions="@PromotionFile.FilePathOptions.CreateForExistingFile(
-                    readonlyItemData.PromotionFileInfo.FileName, readonlyItemData.PromotionFileInfo.ContentType)"
+                    readonlyItemData.PromotionFileInfo.Id, readonlyItemData.PromotionFileInfo.ContentType)"
                     class="full-parent-width full-parent-height" />
             }
             else
@@ -87,7 +87,7 @@ else
             @if (itemData.PromotionFileInfo != null)
             {
                 <PromotionFile FileOptions="@PromotionFile.FilePathOptions.CreateForExistingFile(
-                    itemData.PromotionFileInfo.FileName, itemData.PromotionFileInfo.ContentType)"
+                    itemData.PromotionFileInfo.Id, itemData.PromotionFileInfo.ContentType)"
                     class="full-parent-width full-parent-height" />
             }
             else

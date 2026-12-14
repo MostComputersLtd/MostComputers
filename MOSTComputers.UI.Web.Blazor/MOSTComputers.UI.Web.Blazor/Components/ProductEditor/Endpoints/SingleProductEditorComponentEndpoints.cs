@@ -26,21 +26,20 @@ using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contract
 using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.Contracts;
 using MOSTComputers.Services.SearchStringOrigin.Models;
 using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
+using MOSTComputers.UI.Web.Blazor.Components.Home;
 using MOSTComputers.UI.Web.Blazor.Components.Product;
-using MOSTComputers.UI.Web.Common.Primitives;
 using MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup;
-using MOSTComputers.UI.Web.Blazor.Endpoints;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Documents;
+using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
+using MOSTComputers.UI.Web.Common.Primitives;
 using OneOf;
 using static MOSTComputers.Services.ProductRegister.Utils.ImageUtils;
 using static MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup.EditorIdsGenerateUtils;
 using static MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup.SingleProductEditorPopup;
-using static MOSTComputers.UI.Web.Blazor.Utils.AuthenticationUtils;
+using static MOSTComputers.UI.Web.Blazor.Endpoints.EndpointErrorHandlingCommonElements;
 using static MOSTComputers.UI.Web.Blazor.Utils.UrlUtils;
-using MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 using static MOSTComputers.Utils.Files.FilePathUtils;
-using MOSTComputers.UI.Web.Blazor.Components.Home;
 
 namespace MOSTComputers.UI.Web.Blazor.Components.ProductEditor.Endpoints;
 
@@ -126,7 +125,7 @@ internal static class SingleProductEditorComponentEndpoints
     {
         MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
 
-        if (product == null) return Results.NotFound();
+        if (product == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         return await GetSingleProductEditorPopupForProductAsync(
             product,
@@ -220,6 +219,7 @@ internal static class SingleProductEditorComponentEndpoints
                 Index = i,
                 PromotionFileData = new()
                 {
+                    Id = promotionProductFile.PromotionFileInfo.Id,
                     Name = promotionProductFile.PromotionFileInfo.Name,
                     FileName = promotionProductFile.PromotionFileInfo.FileName,
                 },
@@ -505,250 +505,106 @@ internal static class SingleProductEditorComponentEndpoints
         [FromServices] ICurrencyVATService currencyVATService,
         [FromServices] Common.Product.ProductDataService productDataService)
     {
-        Common.Product.ProductDataService.Dependencies dependancies = HomePageComponentEndpoints.GetProductDataPopupDependancies(productId);
+        Common.Product.ProductDataService.Dependencies dependancies
+            = HomePageComponentEndpoints.GetProductDataPopupDependancies(productId);
 
-        Common.Product.ProductData.ItemData? productData = await productDataService.GetDefaultProductDataAsync(
-            productService,
-            productCharacteristicService,
-            productPropertyService,
-            productImageFileService,
-            promotionService,
-            groupPromotionProductBindingsService,
-            groupPromotionService,
-            groupPromotionImageFileDataService,
-            searchStringOriginService,
-            currencyConversionService,
-            currencyVATService,
-            dependancies);
+        MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
+
+        if (product == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
+
+        List<ProductCharacteristic> characteristics
+            = await GetRelatedProductCharacteristicsAsync(productCharacteristicService, product.CategoryId);
+
+        List<ProductProperty> properties = await productPropertyService.GetAllInProductAsync(productId);
+
+        List<Common.Product.ProductData.ProductPropertyDisplayData> productProperties = [];
+
+        if (request.ProductProperties != null)
+        {
+            foreach (ProductDataPopupPropertyRequest productProperty in request.ProductProperties)
+            {
+                ProductCharacteristic? characteristic = characteristics.FirstOrDefault(
+                    x => x.Id == productProperty.ProductCharacteristicId);
+
+                if (characteristic == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
+
+                ProductProperty? existingProperty = properties.FirstOrDefault(
+                    x => x.ProductCharacteristicId == productProperty.ProductCharacteristicId);
+
+                Common.Product.ProductData.ProductPropertyDisplayData displayData = new()
+                {
+                    ProductCharacteristic = new()
+                    {
+                        Id = characteristic.Id,
+                        CategoryId = characteristic.CategoryId,
+                        Active = characteristic.Active,
+                        KWPrCh = characteristic.KWPrCh
+                    },
+                    Name = characteristic.Name,
+                    Value = productProperty.Value,
+                    DisplayOrder = existingProperty?.DisplayOrder ?? characteristic.DisplayOrder
+                };
+
+                productProperties.Add(displayData);
+            }
+        }
+
+        List<Common.Product.ProductData.ProductImageDisplayData> productImages = [];
+
+        if (request.ProductImageUrls != null)
+        {
+            foreach (string imageUrl in request.ProductImageUrls)
+            {
+                Common.Product.ProductData.ProductImageDisplayData imageData = new()
+                {
+                    ImageSrc = imageUrl,
+                };
+
+                productImages.Add(imageData);
+            }
+        }
+
+        List<Common.Product.ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions
+            = await productDataService.GetDefaultProductRelatedGroupPromotionsAsync(
+                groupPromotionProductBindingsService,
+                groupPromotionService,
+                groupPromotionImageFileDataService,
+                dependancies.GetGroupPromotionImageUrl,
+                dependancies.GetGroupPromotionHtmlUrl,
+                productId);
+
+        string? infoPromotionPictureUrl = dependancies.GetInfoPromotionPictureUrl(product);
+
+        List<Promotion> productPromotions
+            = await productDataService.GetDefaultProductPromotionsAsync(promotionService, product);
+
+        List<SearchStringPartOriginData>? productSearchStringParts
+            = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(product.SearchString, product.CategoryId);
+
+        Common.Product.ProductData.ProductPriceData? productPriceData = await productDataService.GetDefaultProductPriceDataAsync(
+            currencyConversionService, currencyVATService, product);
+
+        Common.Product.ProductData.ItemData? productData = new()
+        {
+            ProductPagePath = dependancies.ProductPageUrl,
+            ProductXmlDataPath = dependancies.ProductXmlDataUrl,
+            ShowProductIdData = dependancies.ShowProductIdData,
+            Product = product,
+            InfoPromotionPictureUrl = infoPromotionPictureUrl,
+            PriceData = productPriceData,
+            ProductProperties = productProperties,
+            ProductImages = productImages,
+            ProductRelatedGroupPromotions = productRelatedGroupPromotions,
+            ProductPromotions = productPromotions,
+            ProductSearchStringParts = productSearchStringParts,
+        };
 
         return new RazorComponentResult<Common.Product.ProductDataPopup>(new
         {
             IsVisible = true,
-            MarginOptions = new Common.Primitives.Popup.MarginOptions() { Left = "3vw", Top = "3vh", Right = "3vw", Bottom = "3vh" },
+            MarginOptions = new Popup.MarginOptions() { Left = "3vw", Top = "3vh", Right = "3vw", Bottom = "3vh" },
             ProductData = productData,
         });
-
-        // MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
-        //
-        // if (product == null) return Results.NotFound();
-        //
-        // List<ProductCharacteristic> characteristics
-        //     = await GetRelatedProductCharacteristicsAsync(productCharacteristicService, product.CategoryId);
-        //
-        // List<ProductProperty> properties = await productPropertyService.GetAllInProductAsync(productId);
-        //
-        // List<ProductData.ProductPropertyDisplayData> propertyData = [];
-        //
-        // if (request.ProductProperties != null)
-        // {
-        //     foreach (ProductDataPopupPropertyRequest productProperty in request.ProductProperties)
-        //     {
-        //         ProductCharacteristic? characteristic = characteristics.FirstOrDefault(
-        //             x => x.Id == productProperty.ProductCharacteristicId);
-        //
-        //         if (characteristic == null) return Results.Problem(statusCode: StatusCodes.Status400BadRequest);
-        //
-        //         ProductProperty? existingProperty = properties.FirstOrDefault(
-        //             x => x.ProductCharacteristicId == productProperty.ProductCharacteristicId);
-        //
-        //         ProductData.ProductPropertyDisplayData displayData = new()
-        //         {
-        //             ProductCharacteristic = new()
-        //             {
-        //                 Id = characteristic.Id,
-        //                 CategoryId = characteristic.CategoryId,
-        //                 Active = characteristic.Active,
-        //                 KWPrCh = characteristic.KWPrCh
-        //             },
-        //             Name = characteristic.Name,
-        //             Value = productProperty.Value,
-        //             DisplayOrder = existingProperty?.DisplayOrder ?? characteristic.DisplayOrder
-        //         };
-        //
-        //         propertyData.Add(displayData);
-        //     }
-        // } 
-        //
-        // List<ProductData.ProductImageDisplayData> productImages = [];
-        //
-        // if (request.ProductImageUrls != null)
-        // {
-        //     foreach (string imageUrl in request.ProductImageUrls)
-        //     {
-        //         ProductData.ProductImageDisplayData imageData = new()
-        //         {
-        //             ImageSrc = imageUrl,
-        //         };
-        //
-        //         productImages.Add(imageData);
-        //     }
-        // }
-        //
-        // ProductData.ProductPriceData? productPriceData = await GetProductPriceDataForPopupAsync(
-        //     product.Currency, product.Price, currencyConversionService, currencyVATService);
-        //
-        // List<Promotion> promotions = [];
-        //
-        // List<Promotion> productPromotions = await promotionService.GetAllActiveForProductAsync(productId);
-        //
-        // foreach (Promotion promotion in productPromotions)
-        // {
-        //     if (promotion.Id != product.PromotionPid && promotion.Id != product.PromotionRid) continue;
-        //
-        //     if ((promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
-        //         && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now))
-        //     {
-        //         promotions.Add(promotion);
-        //     }
-        // }
-        //
-        // List<SearchStringPartOriginData>? searchStringParts = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(
-        //     product.SearchString, product.CategoryId);
-        //
-        // List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions = await GetRelatedGroupPromotionsAsync(
-        //     productId, groupPromotionService, groupPromotionProductBindingsService, groupPromotionImageFileDataService);
-        //
-        // HttpRequest httpRequest = httpContext.Request;
-        //
-        // string baseUrl = $"{httpRequest.Scheme}://{httpRequest.Host}{httpRequest.PathBase}/";
-        //
-        // return new RazorComponentResult<Home.ProductDataPopup>(new
-        // {
-        //     ProductDataPopupData = new Pages.Home.ProductDataPopupData()
-        //     {
-        //         IsVisible = true,
-        //         Product = product,
-        //         BaseProductPagePath = baseUrl,
-        //         ProductDataPopupPriceData = productPriceData,
-        //         ProductProperties = propertyData,
-        //         ProductImages = productImages,
-        //         ProductRelatedGroupPromotions = productRelatedGroupPromotions,
-        //         Promotions = productPromotions,
-        //         ProductSearchStringParts = searchStringParts,
-        //     }
-        // });
-    }
-
-    private static async Task<List<ProductCharacteristic>> GetRelatedProductCharacteristicsAsync(
-        IProductCharacteristicService productCharacteristicService,
-        int? categoryId)
-    {
-        List<int> relatedCategoryIds = [-1];
-
-        if (categoryId is not null)
-        {
-            relatedCategoryIds.Add(categoryId.Value);
-        }
-
-        List<ProductCharacteristicType> productCharacteristicTypes = [ProductCharacteristicType.ProductCharacteristic, ProductCharacteristicType.Link];
-
-        List<ProductCharacteristic> relatedProductCharacteristics = await productCharacteristicService.GetAllByCategoryIdsAndTypesAsync(
-            relatedCategoryIds, productCharacteristicTypes, true);
-
-        return relatedProductCharacteristics;
-    }
-
-    private static async Task<ProductData.ProductPriceData?> GetProductPriceDataForPopupAsync(
-        Currency? currency,
-        decimal? price,
-        ICurrencyConversionService currencyConversionService,
-        ICurrencyVATService currencyVATService)
-    {
-        if (price is null || currency is null) return null;
-
-        ProductData.DisplayPrice? displayPrice = null;
-        ProductData.DisplayPrice? secondaryDisplayPrice = null;
-
-        OneOf<decimal, OneOf.Types.NotFound> getPriceInEurResult = await currencyConversionService.ChangeCurrencyAsync(
-            price.Value, currency.Value, Currency.EUR);
-
-        OneOf<decimal, OneOf.Types.NotFound> getPriceInBgnResult = await currencyConversionService.ChangeCurrencyAsync(
-            price.Value, currency.Value, Currency.BGN);
-
-        if (getPriceInEurResult.IsT0)
-        {
-            decimal priceInEur = currencyVATService.AddVATToPriceUsingDefaultRate(getPriceInEurResult.AsT0, 1);
-
-            displayPrice = new()
-            {
-                Amount = priceInEur,
-                Currency = Currency.EUR,
-            };
-        }
-
-        if (getPriceInBgnResult.IsT0)
-        {
-            decimal priceInBgn = currencyVATService.AddVATToPriceUsingDefaultRate(getPriceInBgnResult.AsT0, 1);
-
-            secondaryDisplayPrice = new()
-            {
-                Amount = priceInBgn,
-                Currency = Currency.BGN,
-            };
-        }
-
-        if (displayPrice is null) return null;
-
-        return new()
-        {
-            DisplayPrice = displayPrice.Value,
-            SecondaryDisplayPrice = secondaryDisplayPrice,
-        };
-    }
-
-    private static async Task<List<ProductData.ProductRelatedGroupPromotionDisplayData>> GetRelatedGroupPromotionsAsync(
-        int productId,
-        IGroupPromotionService groupPromotionService,
-        IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
-        IGroupPromotionImageFileDataService groupPromotionImageFileDataService)
-    {
-        List<int> groupPromotionIds = await groupPromotionProductBindingsService.GetAllPromotionIdsBoundToProductAsync(productId);
-
-        List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions = [];
-
-        if (groupPromotionIds.Count <= 0)
-        {
-            return productRelatedGroupPromotions;
-        }
-
-        List<GroupPromotionContent> groupPromotionContents = await groupPromotionService.GetByIdsAsync(groupPromotionIds);
-
-        List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
-            = await groupPromotionImageFileDataService.GetAllInPromotionsAsync(groupPromotionIds);
-
-        for (int i = 0; i < groupPromotionContents.Count; i++)
-        {
-            GroupPromotionContent groupPromotionContent = groupPromotionContents[i];
-
-            IGrouping<int, GroupPromotionImageFileData>? imageFilesForPromotion
-                = promotionImageFiles.Find(x => x.Key == groupPromotionContent.Id);
-
-            string? htmlContent = groupPromotionContent.HtmlContent;
-
-            if (string.IsNullOrEmpty(htmlContent)) continue;
-
-            string? modifiedPromotionHtmlContent = groupPromotionService.ChangeLegacyUrlsToNewOnes(
-                groupPromotionContent.HtmlContent,
-                imageFilesForPromotion,
-                promotionImageFile => $"{GroupPromotionImageFileEndpoints.EndpointGroupRoute}/{promotionImageFile.Id}"
-            );
-
-            if (string.IsNullOrEmpty(modifiedPromotionHtmlContent)) continue;
-
-            string promotionHtmlUrl = '/' + CombinePathsWithSeparator(
-                '/', GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
-
-            ProductData.ProductRelatedGroupPromotionDisplayData productPromotionDisplayData = new()
-            {
-                PromotionId = groupPromotionContent.Id,
-                HtmlContent = modifiedPromotionHtmlContent,
-                HtmlContentUrl = promotionHtmlUrl,
-            };
-
-            productRelatedGroupPromotions.Add(productPromotionDisplayData);
-        }
-
-        return productRelatedGroupPromotions;
     }
 
     private static async Task<IResult> GetProductLegacyDisplayPopupAsync(
@@ -761,7 +617,7 @@ internal static class SingleProductEditorComponentEndpoints
     {
         MOSTComputers.Models.Product.Models.Product? product = await productService.GetByIdAsync(productId);
 
-        if (product == null) return Results.NotFound();
+        if (product == null) return Results.Problem(statusCode: StatusCodes.Status404NotFound);
 
         List<ProductCharacteristic> characteristics
             = await GetRelatedProductCharacteristicsAsync(productCharacteristicService, product.CategoryId);
@@ -858,7 +714,9 @@ internal static class SingleProductEditorComponentEndpoints
     {
         if (!Enum.IsDefined(typeof(ProductNewStatus), productNewStatus))
         {
-            return Results.BadRequest("Invalid product new status");
+            return Results.Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                detail: "Invalid product new status");
         }
 
         string currentUserName = httpContext.User.Identity!.Name!;
@@ -869,7 +727,7 @@ internal static class SingleProductEditorComponentEndpoints
 
         if (product == null)
         {
-            return Results.NotFound();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         } 
 
         ProductWorkStatuses? existingProductWorkStatuses = await productWorkStatusesService.GetByProductIdAsync(productId);
@@ -891,7 +749,29 @@ internal static class SingleProductEditorComponentEndpoints
             {
                 productNewStatus = productNewStatus
             }, statusCode: 200),
-            validationResult => Results.Json(validationResult, statusCode: 400),
+            validationResult => ValidationResultProblem(validationResult),
             unexpectedFailureResult => Results.InternalServerError("An error has occured."));
+    }
+    
+    private static async Task<List<ProductCharacteristic>> GetRelatedProductCharacteristicsAsync(
+        IProductCharacteristicService productCharacteristicService,
+        int? categoryId)
+    {
+        List<int> relatedCategoryIds = [-1];
+
+        if (categoryId is not null)
+        {
+            relatedCategoryIds.Add(categoryId.Value);
+        }
+
+        List<ProductCharacteristicType> productCharacteristicTypes = [
+            ProductCharacteristicType.ProductCharacteristic,
+            ProductCharacteristicType.Link
+        ];
+
+        List<ProductCharacteristic> relatedProductCharacteristics = await productCharacteristicService.GetAllByCategoryIdsAndTypesAsync(
+            relatedCategoryIds, productCharacteristicTypes, true);
+
+        return relatedProductCharacteristics;
     }
 }

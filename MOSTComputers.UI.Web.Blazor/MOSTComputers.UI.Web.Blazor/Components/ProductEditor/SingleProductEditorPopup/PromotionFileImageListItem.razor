@@ -4,7 +4,7 @@
 @using static MOSTComputers.UI.Web.Blazor.Components.ProductEditor.SingleProductEditorPopup.SingleProductEditorPopup
 
 @{
-    string promotionFileUrl = $"{PromotionFileDataEndpoints.EndpointGroupRoute}/{ItemData.PromotionFileData.FileName}";
+    string promotionFileUrl = $"{PromotionFileDataEndpoints.EndpointGroupRoute}/{ItemData.PromotionFileData.Id}";
 }
 
 <li id="@ItemData.EditorId"
@@ -63,6 +63,7 @@
 
     public sealed class PromotionFileImageItemPromotionFileDisplayData
     {
+        public required int Id { get; set; }
         public string? Name { get; set; }
         public required string FileName { get; set; }
     }

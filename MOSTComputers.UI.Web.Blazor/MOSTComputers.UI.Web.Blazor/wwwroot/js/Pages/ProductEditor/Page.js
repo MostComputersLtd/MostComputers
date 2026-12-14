@@ -998,6 +998,10 @@ async function onSingleProductEditorSaveSuccessfulAsync() {
     if (!didNotRedirect) return;
 
     if (!response.ok) {
+
+        alert("Product editor visuals failed to update, please reset page after edits, if this continues contact support.");
+
+        return;
     }
 
     const itemData = await response.text();

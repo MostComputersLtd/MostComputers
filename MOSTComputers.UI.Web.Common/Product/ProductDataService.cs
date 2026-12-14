@@ -51,10 +51,10 @@ public sealed class ProductDataService
         if (product == null)
         {
             return null;
-        } 
+        }
 
-        List<ProductData.ProductPropertyDisplayData> propertiesInData
-            = await GetProductPropertiesFromProductDataAsync(productId, product.CategoryId, productCharacteristicService, productPropertyService);
+        List<ProductData.ProductPropertyDisplayData> propertiesInData = await GetDefaultProductPropertiesFromProductDataAsync(
+            productId, product.CategoryId, productCharacteristicService, productPropertyService);
 
         List<ProductData.ProductImageDisplayData> productImagesInData = new();
 
@@ -67,82 +67,29 @@ public sealed class ProductDataService
             ProductData.ProductImageDisplayData productImageDisplayData = new()
             {
                 ImageSrc = dependancies.GetProductImageUrl(imageFileNameInfo),
-                // ImageSrc = $"/api/images/imageFileData/{imageFileNameInfo.FileName}",
             };
 
             productImagesInData.Add(productImageDisplayData);
         }
 
-        List<int> groupPromotionIds = await groupPromotionProductBindingsService.GetAllPromotionIdsBoundToProductAsync(productId);
-
-        List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions = new();
-
-        if (groupPromotionIds.Count > 0)
-        {
-            List<GroupPromotionContent> groupPromotionContents
-                = await groupPromotionService.GetByIdsAsync(groupPromotionIds);
-
-            List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
-                = await groupPromotionImageFileDataService.GetAllInPromotionsAsync(groupPromotionIds);
-
-            for (int i = 0; i < groupPromotionContents.Count; i++)
-            {
-                GroupPromotionContent groupPromotionContent = groupPromotionContents[i];
-
-                IGrouping<int, GroupPromotionImageFileData>? imageFilesForPromotion
-                    = promotionImageFiles.Find(x => x.Key == groupPromotionContent.Id);
-
-                string? htmlContent = groupPromotionContent.HtmlContent;
-
-                if (string.IsNullOrEmpty(htmlContent)) continue;
-
-                string? modifiedPromotionHtmlContent = groupPromotionService.ChangeLegacyUrlsToNewOnes(
-                    groupPromotionContent.HtmlContent,
-                    imageFilesForPromotion,
-                    dependancies.GetGroupPromotionImageUrl);
-                    // {
-                    //     string imageUrl = JoinUrlPath(
-                    //         '/', GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString());
-                    //
-                    //     return QueryHelpers.AddQueryString(imageUrl, "v", promotionImageFile.Version.ToString());
-                    // });
-
-                if (string.IsNullOrEmpty(modifiedPromotionHtmlContent)) continue;
-
-                string promotionHtmlUrl = dependancies.GetGroupPromotionHtmlUrl(groupPromotionContent);
-
-                // string promotionHtmlUrl = '/' + JoinUrlPath(
-                //     '/', GroupPromotionHtmlEndpoints.EndpointGroupRoute, groupPromotionContent.Id.ToString());
-
-                ProductData.ProductRelatedGroupPromotionDisplayData productPromotionDisplayData = new()
-                {
-                    PromotionId = groupPromotionContent.Id,
-                    HtmlContent = modifiedPromotionHtmlContent,
-                    HtmlContentUrl = promotionHtmlUrl,
-                };
-
-                productRelatedGroupPromotions.Add(productPromotionDisplayData);
-            }
-        } 
+        List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions
+            = await GetDefaultProductRelatedGroupPromotionsAsync(
+                groupPromotionProductBindingsService,
+                groupPromotionService,
+                groupPromotionImageFileDataService,
+                dependancies.GetGroupPromotionImageUrl,
+                dependancies.GetGroupPromotionHtmlUrl,
+                productId);
 
         string? infoPromotionPictureUrl = dependancies.GetInfoPromotionPictureUrl(product);
 
-        List<Models.Product.Models.Promotions.Promotion> promotions
-            = await promotionService.GetAllActiveForProductAsync(product.Id);
-
-        List<Models.Product.Models.Promotions.Promotion> productPromotions = promotions.Where(x =>
-        {
-            if (x.Id != product.PromotionPid && x.Id != product.PromotionRid) return false;
-
-            return (x.StartDate is null || x.StartDate <= DateTime.Now)
-                && (x.ExpirationDate is null || x.ExpirationDate >= DateTime.Now);
-        })
-            .ToList();
+        List<Models.Product.Models.Promotions.Promotion> productPromotions
+            = await GetDefaultProductPromotionsAsync(promotionService, product);
 
         List<SearchStringPartOriginData>? productSearchStringParts
             = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(product.SearchString, product.CategoryId);
 
-        ProductData.ProductPriceData? productPriceData = await GetProductPriceDataAsync(
+        ProductData.ProductPriceData? productPriceData = await GetDefaultProductPriceDataAsync(
             currencyConversionService, currencyVATService, product);
 
         return new ProductData.ItemData
@@ -159,9 +106,9 @@ public sealed class ProductDataService
             ProductPromotions = productPromotions,
             ProductSearchStringParts = productSearchStringParts,
         };
-    }
+    } 
 
-    private static async Task<List<ProductData.ProductPropertyDisplayData>> GetProductPropertiesFromProductDataAsync(
+    public async Task<List<ProductData.ProductPropertyDisplayData>> GetDefaultProductPropertiesFromProductDataAsync(
         int productId,
         int? productCategoryId,
         IProductCharacteristicService productCharacteristicService,
@@ -213,7 +160,79 @@ public sealed class ProductDataService
         return propertiesInData;
     }
 
-    private static async Task<ProductData.ProductPriceData?> GetProductPriceDataAsync(
+    public async Task<List<ProductData.ProductRelatedGroupPromotionDisplayData>> GetDefaultProductRelatedGroupPromotionsAsync(
+        IGroupPromotionProductBindingsService groupPromotionProductBindingsService,
+        IGroupPromotionReadService groupPromotionService,
+        IGroupPromotionImageFileDataService groupPromotionImageFileDataService,
+        Func<GroupPromotionImageFileData, string> getGroupPromotionImageUrl,
+        Func<GroupPromotionContent, string> getGroupPromotionHtmlUrl,
+        int productId)
+    {
+        List<int> groupPromotionIds = await groupPromotionProductBindingsService.GetAllPromotionIdsBoundToProductAsync(productId);
+
+        List<ProductData.ProductRelatedGroupPromotionDisplayData> productRelatedGroupPromotions = new();
+
+        if (groupPromotionIds.Count > 0)
+        {
+            List<GroupPromotionContent> groupPromotionContents
+                = await groupPromotionService.GetByIdsAsync(groupPromotionIds);
+
+            List<IGrouping<int, GroupPromotionImageFileData>> promotionImageFiles
+                = await groupPromotionImageFileDataService.GetAllInPromotionsAsync(groupPromotionIds);
+
+            for (int i = 0; i < groupPromotionContents.Count; i++)
+            {
+                GroupPromotionContent groupPromotionContent = groupPromotionContents[i];
+
+                IGrouping<int, GroupPromotionImageFileData>? imageFilesForPromotion
+                    = promotionImageFiles.Find(x => x.Key == groupPromotionContent.Id);
+
+                string? htmlContent = groupPromotionContent.HtmlContent;
+
+                if (string.IsNullOrEmpty(htmlContent)) continue;
+
+                string? modifiedPromotionHtmlContent = groupPromotionService.ChangeLegacyUrlsToNewOnes(
+                    groupPromotionContent.HtmlContent,
+                    imageFilesForPromotion,
+                    getGroupPromotionImageUrl);
+
+                if (string.IsNullOrEmpty(modifiedPromotionHtmlContent)) continue;
+
+                string promotionHtmlUrl = getGroupPromotionHtmlUrl(groupPromotionContent);
+
+                ProductData.ProductRelatedGroupPromotionDisplayData productPromotionDisplayData = new()
+                {
+                    PromotionId = groupPromotionContent.Id,
+                    HtmlContent = modifiedPromotionHtmlContent,
+                    HtmlContentUrl = promotionHtmlUrl,
+                };
+
+                productRelatedGroupPromotions.Add(productPromotionDisplayData);
+            }
+        }
+
+        return productRelatedGroupPromotions;
+    }
+
+    public async Task<List<Models.Product.Models.Promotions.Promotion>> GetDefaultProductPromotionsAsync(
+        IPromotionService promotionService,
+        Models.Product.Models.Product product)
+    {
+        List<Models.Product.Models.Promotions.Promotion> promotions
+                    = await promotionService.GetAllActiveForProductAsync(product.Id);
+
+        List<Models.Product.Models.Promotions.Promotion> productPromotions = promotions.Where(x =>
+        {
+            if (x.Id != product.PromotionPid && x.Id != product.PromotionRid) return false;
+
+            return (x.StartDate is null || x.StartDate <= DateTime.Now)
+                && (x.ExpirationDate is null || x.ExpirationDate >= DateTime.Now);
+        })
+            .ToList();
+        return productPromotions;
+    } 
+
+    public async Task<ProductData.ProductPriceData?> GetDefaultProductPriceDataAsync(
         ICurrencyConversionService currencyConversionService,
         ICurrencyVATService currencyVATService,
         Models.Product.Models.Product product)

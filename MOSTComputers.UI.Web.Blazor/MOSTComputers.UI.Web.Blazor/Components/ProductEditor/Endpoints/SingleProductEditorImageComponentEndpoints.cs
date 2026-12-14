@@ -172,6 +172,7 @@ internal static class SingleProductEditorImageComponentEndpoints
             Index = request.Index,
             PromotionFileData = new()
             {
+                Id = promotionFile.Id,
                 Name = promotionFile.Name,
                 FileName = promotionFile.FileName,
             },

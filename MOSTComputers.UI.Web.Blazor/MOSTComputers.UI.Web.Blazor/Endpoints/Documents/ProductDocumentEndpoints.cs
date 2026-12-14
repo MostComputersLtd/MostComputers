@@ -33,7 +33,7 @@ public static class ProductDocumentEndpoints
                         Description = "The PDF for the specified document.",
                         Content = new Dictionary<string, OpenApiMediaType>()
                         {
-                            ["image/*"] = new OpenApiMediaType
+                            ["application/pdf"] = new OpenApiMediaType
                             {
                                 Schema = new OpenApiSchema
                                 {
@@ -56,7 +56,7 @@ public static class ProductDocumentEndpoints
         return endpointGroup;
     }
 
-    [ProducesResponseType(400, Description = "The specified product document could not be retrieved.")]
+    [ProducesResponseType(404, Description = "The specified product document could not be retrieved.")]
     public static async Task<IResult> GetByIdAsync(
         [FromRoute(Name = "documentId")]
         [Description("The ID of the product document.")]
@@ -68,8 +68,11 @@ public static class ProductDocumentEndpoints
 
         if (fileStream == null)
         {
-            return Results.BadRequest();
+            return Results.Problem(statusCode: StatusCodes.Status404NotFound);
         }
+
+        httpContext.Response.ContentType = "application/pdf";
+        httpContext.Response.Headers.TryAdd("Content-Disposition", "inline; filename=data.pdf");
 
         await fileStream.CopyToAsync(httpContext.Response.Body);
 

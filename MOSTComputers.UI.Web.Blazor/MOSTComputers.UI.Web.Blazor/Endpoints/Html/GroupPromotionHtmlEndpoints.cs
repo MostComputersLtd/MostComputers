@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using MOSTComputers.Models.Product.Models.Promotions.Groups;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
 using MOSTComputers.UI.Web.Blazor.Endpoints.Images;
-using static MOSTComputers.Utils.Files.FilePathUtils;
+using static MOSTComputers.UI.Web.Common.Utils.UrlUtils;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Html;
 
@@ -43,8 +43,13 @@ public static class GroupPromotionHtmlEndpoints
         string? modifiedPromotionHtml = groupPromotionReadService.ChangeLegacyUrlsToNewOnes(
             groupPromotion.HtmlContent,
             groupPromotionImages,
-            promotionImageFile => CombinePathsWithSeparator(
-                '/', baseUrl, GroupPromotionImageFileEndpoints.EndpointGroupRoute, promotionImageFile.Id.ToString()));
+            promotionImageFile =>
+            {
+                return JoinUrlPath(
+                    baseUrl,
+                    GroupPromotionImageFileEndpoints.EndpointGroupRoute,
+                    promotionImageFile.Id.ToString());
+            });
 
         if (modifiedPromotionHtml == null)
         {
