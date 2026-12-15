@@ -1458,12 +1458,6 @@ public static class HomePageComponentEndpoints
             new Cell
             {
                 DataType = CellValues.InlineString,
-                InlineString = new InlineString(new Text(_productUrlColumnName)),
-                StyleIndex = 3
-            },
-            new Cell
-            {
-                DataType = CellValues.InlineString,
                 InlineString = new InlineString(new Text(_quantityColumnName))
             },
             new Cell
@@ -1475,6 +1469,12 @@ public static class HomePageComponentEndpoints
             {
                 DataType = CellValues.InlineString,
                 InlineString = new InlineString(new Text(_sumColumnName))
+            },
+            new Cell
+            {
+                DataType = CellValues.InlineString,
+                InlineString = new InlineString(new Text(_productUrlColumnName)),
+                StyleIndex = 3
             });
 
         sheetData.Append(headerRow);
@@ -1506,12 +1506,6 @@ public static class HomePageComponentEndpoints
                 },
                 new Cell
                 {
-                    DataType = CellValues.InlineString,
-                    InlineString = new InlineString(new Text(_productUrlColumnValue)),
-                    StyleIndex = 1
-                },
-                new Cell
-                {
                     DataType = CellValues.Number,
                     CellValue = new CellValue(item.Quantity)
                 },
@@ -1524,11 +1518,17 @@ public static class HomePageComponentEndpoints
                 {
                     DataType = CellValues.Number,
                     CellValue = new CellValue(item.LineNetPrice.ToString("F2"))
+                },
+                new Cell
+                {
+                    DataType = CellValues.InlineString,
+                    InlineString = new InlineString(new Text(_productUrlColumnValue)),
+                    StyleIndex = 1
                 });
 
             sheetData.Append(dataRow);
 
-            string productUrlCellReference = $"C{i + 2}";
+            string productUrlCellReference = $"F{i + 2}";
 
             HyperlinkRelationship relationship = worksheetPart.AddHyperlinkRelationship(new Uri(item.ProductSpecUrl), true);
 
@@ -1644,21 +1644,21 @@ public static class HomePageComponentEndpoints
             {
                 Min = 3,
                 Max = 3,
-                Width = Math.Max(_productUrlColumnName.Length, _productUrlColumnValue.Length),
+                Width = _quantityColumnName.Length + 4,
                 CustomWidth = true
             },
             new Column
             {
                 Min = 4,
                 Max = 4,
-                Width = _quantityColumnName.Length + 4,
+                Width = _pricePerUnitColumnName.Length + 2,
                 CustomWidth = true
             },
             new Column
             {
-                Min = 5,
-                Max = 5,
-                Width = _pricePerUnitColumnName.Length + 2,
+                Min = 6,
+                Max = 6,
+                Width = Math.Max(_productUrlColumnName.Length, _productUrlColumnValue.Length),
                 CustomWidth = true
             });
 
@@ -1697,7 +1697,7 @@ public static class HomePageComponentEndpoints
                 new AutoFilter(
                     new FilterColumn
                     {
-                        ColumnId = 2,
+                        ColumnId = 5,
                         ShowButton = false
                     })
                 {
@@ -1707,10 +1707,10 @@ public static class HomePageComponentEndpoints
             table.AppendChild(new TableColumns(
                 new TableColumn { Id = 1, Name = _productIdColumnName },
                 new TableColumn { Id = 2, Name = _productNameColumnName },
-                new TableColumn { Id = 3, Name = _productUrlColumnName },
                 new TableColumn { Id = 4, Name = _quantityColumnName },
                 new TableColumn { Id = 5, Name = _pricePerUnitColumnName },
-                new TableColumn { Id = 6, Name = _sumColumnName }
+                new TableColumn { Id = 6, Name = _sumColumnName },
+                new TableColumn { Id = 3, Name = _productUrlColumnName }
             )
             {
                 Count = 6

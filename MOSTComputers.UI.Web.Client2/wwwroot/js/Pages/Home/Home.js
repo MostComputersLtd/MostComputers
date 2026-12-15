@@ -13,10 +13,12 @@ const productDataPopupContainerId = "productDataPopupContainer";
 const productDataDialogId = "productDataDialog";
 const productDataDialogContentId = "productDataDialogContent"
 const productDataDialogCarouselId = "productDataCarousel";
+const searchHelpPopupId = "searchHelpPopup";
 
 const groupPromotionsCarouselContainerId = "groupPromotionsCarouselContainer"
 const groupPromotionsCarouselId = "groupPromotionsCarousel";
 
+const showSearchHelpPopupButtonId = "showSearchHelpPopupButton";
 const searchInputId = "productSearchInput";
 const categorySelectId = "productTableCategorySelect";
 const manufacturerSelectId = "productTableManufacturerSelect";
@@ -97,6 +99,9 @@ document.addEventListener("click", hideDownloadXmlListIfClickedOutsideIt);
 
 function initEvents() {
 
+    const searchHelpPopup = document.getElementById(searchHelpPopupId);
+
+    const showSearchHelpPopupButton = document.getElementById(showSearchHelpPopupButtonId);
     const categorySelect = document.getElementById(categorySelectId);
     const manufacturerSelect = document.getElementById(manufacturerSelectId);
     const searchButton = document.getElementById(searchButtonId);
@@ -114,6 +119,9 @@ function initEvents() {
 
     // const productDataDialogContent = document.getElementById(productDataDialogContentId);
 
+    popup.attachCloseEvents(searchHelpPopup);
+
+    showSearchHelpPopupButton.addEventListener("click", showSearchHelpPopup);
     categorySelect.addEventListener("change", onCategorySelectChanged);
     manufacturerSelect.addEventListener("change", onManufacturerSelectChanged);
     searchButton.addEventListener("click", onSearchButtonClick);
@@ -418,6 +426,13 @@ async function searchProductsAndDisplaySearchButtonLoader(pageNumber = null) {
 
         searchButton.toggleAttribute("disabled", false);
     }
+}
+
+function showSearchHelpPopup() {
+
+    const dialog = document.getElementById(searchHelpPopupId);
+
+    dialog.showModal();
 }
 
 function toggleSortingList() {

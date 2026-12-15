@@ -16,6 +16,8 @@ const validationMessagesListName = "propertyValidationMessagesList";
 const propertyItemProductCharacteristicIdAttribute = "data-product-characteristic-id";
 const propertyItemIsLinkAttribute = "data-is-link";
 
+const valueInputCurrentValueAttribute = "data-current-value";
+
 const validationMessagesListRowNoItemsClass = "no-items";
 
 const endIndexCharacter = ']';
@@ -26,6 +28,8 @@ export function initEvents(dialogElement) {
     const propertyValueInputs = dialogElement.querySelectorAll(`[name='${valueInputName}']`);
 
     for (const propertyValueInput of propertyValueInputs) {
+
+        propertyValueInput.setAttribute(valueInputCurrentValueAttribute, propertyValueInput.value);
 
         propertyValueInput.addEventListener("input", onProductPropertyTextAreaInput);
         propertyValueInput.addEventListener("keydown", onProductPropertyTextAreaKeyDown);
@@ -48,6 +52,19 @@ export function resizeTextareas(dialogElement) {
 
         resizeTextareaToShowAllText(propertyValueInput);
     }
+}
+
+export function syncFocusedProductPropertyTextArea(dialogElement) {
+
+    const activeElement = document.activeElement;
+
+    if (!(activeElement instanceof HTMLTextAreaElement)
+        || !dialogElement.contains(activeElement)
+        || activeElement.getAttribute("name") !== valueInputName) {
+        return;
+    }
+
+    commitProductPropertyTextAreaIfChanged(activeElement);
 }
 
 export function getProductPropertyRequestData() {
@@ -191,7 +208,18 @@ function onProductPropertyTextAreaChanged(e) {
 
     const inputElement = e.currentTarget;
 
+    commitProductPropertyTextAreaIfChanged(inputElement);
+}
+
+function commitProductPropertyTextAreaIfChanged(inputElement) {
+
     const value = inputElement.value;
+
+    const currentValue = inputElement.getAttribute(valueInputCurrentValueAttribute);
+
+    console.log(`commit: ${value} === ${currentValue}`);
+
+    if (value === currentValue) return;
 
     const propertyItem = inputElement.closest(`[name='${itemName}']`);
 
@@ -212,6 +240,8 @@ function onProductPropertyTextAreaChanged(e) {
     }
 
     editorChanges.setPropertyChanged(editorId, editorChanges.ItemChangeState.Updated);
+
+    inputElement.setAttribute(valueInputCurrentValueAttribute, value);
 }
 
 function onProductPropertyActiveCheckboxChanged(e) {

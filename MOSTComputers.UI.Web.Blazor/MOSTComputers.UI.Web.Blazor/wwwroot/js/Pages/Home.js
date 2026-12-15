@@ -70,6 +70,8 @@ window.addEventListener("resize", onWindowResize);
 
 function initEvents() {
 
+    const searchHelpPopup = document.getElementById(searchHelpPopupId);
+
     const showSearchHelpPopupButton = document.getElementById(showSearchHelpPopupButtonId);
     const searchButton = document.getElementById(searchButtonId);
     const categorySelect = document.getElementById(categorySelectId);
@@ -77,6 +79,8 @@ function initEvents() {
     const resultsShowImagesCheckbox = document.getElementById(resultsShowImagesCheckboxId);
     const orderSummaryCheckbox = document.getElementById(orderSummaryCheckboxId);
     const offerPageButton = document.getElementById(offerPageButtonId);
+
+    popup.attachCloseEvents(searchHelpPopup);
 
     showSearchHelpPopupButton.addEventListener("click", showSearchHelpPopup);
     searchButton.addEventListener("click", searchProductsAndDisplaySearchButtonLoader);
@@ -681,8 +685,6 @@ function getProductSearchOptions(pageNumber = null) {
 function showSearchHelpPopup() {
 
     const dialog = document.getElementById(searchHelpPopupId);
-
-    popup.attachCloseEvents(dialog);
 
     dialog.showModal();
 }

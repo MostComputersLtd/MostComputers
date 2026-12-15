@@ -750,7 +750,9 @@ internal static class SingleProductEditorComponentEndpoints
                 productNewStatus = productNewStatus
             }, statusCode: 200),
             validationResult => ValidationResultProblem(validationResult),
-            unexpectedFailureResult => Results.InternalServerError("An error has occured."));
+            unexpectedFailureResult => Results.Problem(
+                statusCode: StatusCodes.Status500InternalServerError,
+                detail: "An error has occured."));
     }
     
     private static async Task<List<ProductCharacteristic>> GetRelatedProductCharacteristicsAsync(

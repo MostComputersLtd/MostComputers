@@ -1,0 +1,20 @@
+@using MOSTComputers.UI.Web.Common.Primitives
+
+<Popup
+    PopupId="@PopupId"
+    PopupMarginOptions="@MarginOptions">
+    <ChildContent>
+        <div class="search-help-popup-content">
+            <p class="help-text">65781, 71071, 68359 <span class="help-text-separator">-</span> search products by Ids</p>
+            <p class="help-text"><span class="no-wrap-text">i7 8GB</span> <span class="help-text-separator">-</span> products with i7 CPU and 8GB RAM</p>
+            <p class="help-text">[ACER MSI] i7-12 <span class="help-text-separator">-</span> ACER OR MSI products with <span class="no-wrap-text">i7-12</span> CPU</p>
+            <p class="help-text">[Core5 Core7] Asus <span class="help-text-separator">-</span> Asus products with <span class="no-wrap-text">Intel Core 5 CPU</span> OR <span class="no-wrap-text">Intel Core 7 CPU</span></p>
+            <p class="help-text">[144hz 180Hz] MSI 27 <span class="help-text-separator">-</span> 27 inch MSI Monitor with <span class="no-wrap-text">144hz refresh rate</span> OR <span class="no-wrap-text">180hz refresh rate</span></p>
+        </div>
+    </ChildContent>
+</Popup>
+
+@code {
+    [Parameter] public string PopupId { get; set; } = string.Empty;
+    [Parameter] public Popup.MarginOptions MarginOptions { get; set; } = new();
+}

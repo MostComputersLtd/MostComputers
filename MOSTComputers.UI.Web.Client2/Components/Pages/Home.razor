@@ -8,6 +8,7 @@
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
 @using MOSTComputers.UI.Web.Client2.Components.Home
+@using MOSTComputers.UI.Web.Common
 @using static MOSTComputers.UI.Web.Client2.Components.Home.HomePageComponentEndpoints
 
 @inject ICategoryService CategoryService
@@ -50,6 +51,10 @@
 
                 <input id="productSearchInput" type="text" class="product-search-input"
 			        placeholder="Search..." aria-label="Search"/>
+
+                <button id="showSearchHelpPopupButton" class="btn header-search-input-help-button">
+                    ?
+                </button>
             </li>
 
             <li class="product-search-list-item">
@@ -215,6 +220,10 @@
 
 <div id="productDataPopupContainer">
 </div>
+
+<SearchHelpPopup PopupId="searchHelpPopup"
+    MarginOptions='new() { Left = "24vw", Right = "24vw", Top = "20vh", Bottom = "50vh" }'>
+</SearchHelpPopup>
 
 <AntiforgeryToken />
 

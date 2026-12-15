@@ -8,7 +8,7 @@
 @using MOSTComputers.Services.ProductRegister.Models.Requests.Product
 @using MOSTComputers.Services.ProductRegister.Services.Contracts
 @using MOSTComputers.Services.SearchStringOrigin.Models
-@using MOSTComputers.UI.Web.Common.Primitives
+@using MOSTComputers.UI.Web.Common
 @using static MOSTComputers.UI.Web.Blazor.Utils.DataToTextConversion
 
 @inject ICategoryService CategoryService
@@ -195,19 +195,9 @@
 <div id="productSearchStringPartsPopupContainer">
 </div>
 
-<Popup
-    PopupId="searchHelpPopup"
-    PopupMarginOptions='new() { Left = "24vw", Right = "24vw", Top = "20vh", Bottom = "50vh" }'>
-    <ChildContent>
-        <div class="search-help-popup-content">
-            <p>65781, 71071, 68359 <span class="help-text-separator">-</span> search products by Ids</p>
-            <p><span class="no-wrap-text">i7 8GB</span> <span class="help-text-separator">-</span> products with i7 CPU and 8GB RAM</p>
-            <p>[ACER MSI] i7-12 <span class="help-text-separator">-</span> ACER OR MSI products with <span class="no-wrap-text">i7-12</span> CPU</p>
-            <p>[Core5 Core7] Asus <span class="help-text-separator">-</span> Asus products with <span class="no-wrap-text">Intel Core 5 CPU</span> OR <span class="no-wrap-text">Intel Core 7 CPU</span></p>
-            <p>[144hz 180Hz] MSI 27 <span class="help-text-separator">-</span> 27 inch MSI Monitor with <span class="no-wrap-text">144hz refresh rate</span> OR <span class="no-wrap-text">180hz refresh rate</span></p>
-        </div>
-    </ChildContent>
-</Popup>
+<SearchHelpPopup PopupId="searchHelpPopup"
+    MarginOptions='new() { Left = "24vw", Right = "24vw", Top = "20vh", Bottom = "50vh" }'>
+</SearchHelpPopup>
 
 @code {
 

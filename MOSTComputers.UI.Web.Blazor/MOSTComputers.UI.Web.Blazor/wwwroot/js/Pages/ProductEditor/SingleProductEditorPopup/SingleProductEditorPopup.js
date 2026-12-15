@@ -660,6 +660,8 @@ async function onCloseRequestAsync(e) {
 
     console.log("onCloseRequestAsync");
 
+    propertiesEditor.syncFocusedProductPropertyTextArea(e.currentTarget);
+
     const anyChanges = editorChanges.anyChanges();
 
     if (anyChanges) {
@@ -789,6 +791,8 @@ async function onUnsavedChangesPopupSaveButtonClicked() {
     newSingleProductEditorDialog.__onSuccessfulSaveCallback = onSuccessfulSaveCallback;
 
     newSingleProductEditorDialog.showModal();
+
+    resizeElements(newSingleProductEditorDialog);
 }
 
 async function onUnsavedChangesPopupExitButtonClicked() {
@@ -814,6 +818,10 @@ async function saveOnShortcut(e) {
 
     e.preventDefault();
     e.stopPropagation();
+
+    const dialog = document.getElementById(popupId);
+
+    propertiesEditor.syncFocusedProductPropertyTextArea(dialog);
 
     await onSaveButtonClicked();
 }
@@ -890,6 +898,8 @@ async function onSaveButtonClicked() {
     newDialog.__onSuccessfulSaveCallback = onSuccessfulSaveCallback;
 
     newDialog.showModal();
+
+    resizeElements(newDialog);
 
     onSuccessfulSaveCallback();
 }

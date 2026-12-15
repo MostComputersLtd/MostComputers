@@ -1,9 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using MOSTComputers.Services.PromotionFileManagement.Services.Contracts;
-using static MOSTComputers.Utils.Files.ContentTypeUtils;
-using MOSTComputers.Services.PromotionFileManagement.Configuration;
-using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.Contracts;
 using MOSTComputers.Models.Product.Models.Promotions.Files;
+using MOSTComputers.Services.ProductRegister.Services.Promotions.PromotionFiles.Contracts;
 
 namespace MOSTComputers.UI.Web.Blazor.Endpoints.Images;
 
