@@ -1,5 +1,5 @@
 .product-list-item {
-    width: 16em;
+    width: 24em;
     min-height: 25rem;
     padding: 0.5rem;
     background: var(--page-color);
@@ -56,9 +56,35 @@
     font-size: 0.9em;
 }
 
-.product-caption {
+.product-property-info {
     -webkit-flex-grow: 1;
     flex-grow: 1;
+    padding: 1em 0.5em 0.8em 0.5em;
+}
+
+.product-property-list {
+    padding: 0px;
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    list-style: none;
+    row-gap: 0.15rem;
+}
+
+.product-property-list-item {
+    display: grid;
+    grid-template-columns: subgrid;
+    grid-column: 1 / -1;
+    font-size: small;
+}
+
+.product-property-meaning-text {
+    margin-left: 1rem;
+    text-wrap: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.product-caption {
     padding: 0.5em;
     display: flex;
     -ms-flex-direction: row;

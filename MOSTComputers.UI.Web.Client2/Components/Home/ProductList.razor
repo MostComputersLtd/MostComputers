@@ -1,5 +1,6 @@
 @using MOSTComputers.Models.Common
 @using MOSTComputers.Models.Product.Models
+@using MOSTComputers.Services.SearchStringOrigin.Models
 @using static MOSTComputers.UI.Web.Common.Utils.DataToTextConversion;
 
 @foreach (ProductDisplayData productData in Products)
@@ -38,6 +39,21 @@
         }
 
         <p class="product-id">ID: @(product.Id) @(statusString)</p>
+
+        <div class="product-property-info">
+            @if (productData.ProductSearchStringParts?.Count > 0)
+            {
+                <ul class="product-property-list">
+                    @foreach (SearchStringPartOriginData searchStringPart in productData.ProductSearchStringParts)
+                    {
+                        <li class="product-property-list-item">
+                            <p>@searchStringPart.SearchStringPart:</p>
+                            <p class="product-property-meaning-text">@searchStringPart.Characteristic.Meaning</p>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
 
         <div class="product-caption">
             <div class="product-price-data">
@@ -105,6 +121,7 @@
         public string? ProductImageUrl { get; set; }
         public PriceDisplayData? PriceDisplayData { get; set; }
         public PriceDisplayData? SecondaryPriceDisplayData { get; set; }
+        public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
     }
 
     [Parameter, EditorRequired] public required List<ProductDisplayData> Products { get; set; }

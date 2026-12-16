@@ -14,6 +14,7 @@ using MOSTComputers.Services.ProductRegister.Services.ProductProperties.Contacts
 using MOSTComputers.Services.ProductRegister.Services.Products.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts;
 using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts;
+using MOSTComputers.Services.SearchStringOrigin.Models;
 using MOSTComputers.Services.SearchStringOrigin.Services.Contracts;
 using MOSTComputers.UI.Web.Client2.Endpoints;
 using MOSTComputers.UI.Web.Client2.Endpoints.Html;
@@ -118,6 +119,7 @@ public static class HomePageComponentEndpoints
         [FromServices] IProductSearchService productSearchService,
         [FromServices] IProductImageFileReadService productImageFileReadService,
         [FromServices] IPromotionService promotionService,
+        [FromServices] ISearchStringOriginService searchStringOriginService,
         [FromServices] ICurrencyVATPercentageProvider currencyVATPercentageProvider,
         [FromServices] ICurrencyVATService currencyVATService,
         [FromServices] ICurrencyConversionService currencyConversionService)
@@ -127,6 +129,7 @@ public static class HomePageComponentEndpoints
             productSearchService,
             productImageFileReadService,
             promotionService,
+            searchStringOriginService,
             currencyVATPercentageProvider,
             currencyVATService,
             currencyConversionService);
@@ -141,12 +144,13 @@ public static class HomePageComponentEndpoints
 
     internal static async Task<List<ProductList.ProductDisplayData>> SearchProductsForProductListAsync(
         [FromBody] ProductSearchOptions productSearchOptions,
-        [FromServices] IProductSearchService productSearchService,
-        [FromServices] IProductImageFileReadService productImageFileReadService,
-        [FromServices] IPromotionService promotionService,
-        [FromServices] ICurrencyVATPercentageProvider currencyVATPercentageProvider,
-        [FromServices] ICurrencyVATService currencyVATService,
-        [FromServices] ICurrencyConversionService currencyConversionService)
+        IProductSearchService productSearchService,
+        IProductImageFileReadService productImageFileReadService,
+        IPromotionService promotionService,
+        ISearchStringOriginService searchStringOriginService,
+        ICurrencyVATPercentageProvider currencyVATPercentageProvider,
+        ICurrencyVATService currencyVATService,
+        ICurrencyConversionService currencyConversionService)
     {
         List<Product> products = await SearchProductsAsync(
             productSearchService,
@@ -159,6 +163,7 @@ public static class HomePageComponentEndpoints
         List<ProductList.ProductDisplayData> productDisplayDatas = await GetDisplayDataFromProductsAsync(
             productImageFileReadService,
             promotionService,
+            searchStringOriginService,
             currencyVATPercentageProvider,
             currencyVATService,
             currencyConversionService,
@@ -324,6 +329,7 @@ public static class HomePageComponentEndpoints
     private static async Task<List<ProductList.ProductDisplayData>> GetDisplayDataFromProductsAsync(
         IProductImageFileReadService productImageFileReadService,
         IPromotionService promotionService,
+        ISearchStringOriginService searchStringOriginService,
         ICurrencyVATPercentageProvider currencyVATPercentageProvider,
         ICurrencyVATService currencyVATService,
         ICurrencyConversionService currencyConversionService,
@@ -415,6 +421,10 @@ public static class HomePageComponentEndpoints
 
             bool hasPromotion = DoesProductHaveAnyPromotions(promotionsByProductId, product);
 
+            List<SearchStringPartOriginData>? productSearchStringParts
+                = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(
+                    product.SearchString, product.CategoryId);
+
             ProductList.PriceDisplayData? priceDisplayData = GetProductDisplayPriceData(
                 currencyVATPercentageProvider,
                 currencyVATService,
@@ -438,6 +448,7 @@ public static class HomePageComponentEndpoints
                 ProductImageUrl = firstImageUrl,
                 PriceDisplayData = priceDisplayData,
                 SecondaryPriceDisplayData = secondaryPriceDisplayData,
+                ProductSearchStringParts = productSearchStringParts,
             };
 
             productDisplayDatas.Add(productDisplayData);

@@ -7,6 +7,7 @@
 @using MOSTComputers.Services.ProductRegister.Services.Products.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
+@using MOSTComputers.Services.SearchStringOrigin.Services.Contracts
 @using MOSTComputers.UI.Web.Client2.Components.Home
 @using MOSTComputers.UI.Web.Common
 @using static MOSTComputers.UI.Web.Client2.Components.Home.HomePageComponentEndpoints
@@ -19,6 +20,7 @@
 @inject IPromotionService PromotionService
 @inject IGroupPromotionReadService GroupPromotionService
 @inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
+@inject ISearchStringOriginService SearchStringOriginService
 @inject ICurrencyVATPercentageProvider CurrencyVATPercentageProvider
 @inject ICurrencyVATService CurrencyVATService
 @inject ICurrencyConversionService CurrencyConversionService
@@ -260,6 +262,7 @@
             ProductSearchService,
             ProductImageFileReadService,
             PromotionService,
+            SearchStringOriginService,
             CurrencyVATPercentageProvider,
             CurrencyVATService,
             CurrencyConversionService);
