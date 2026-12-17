@@ -1,5 +1,6 @@
 import * as antiforgeryUtils from "/_content/MOSTComputers.UI.Web.Common/js/Common/AntiforgeryUtils.js";
 import * as conversionUtils from "/_content/MOSTComputers.UI.Web.Common/js/Common/ConversionUtils.js";
+import * as urlUtils from "/_content/MOSTComputers.UI.Web.Common/js/Common/UrlUtils.js";
 import * as popup from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Popup.js";
 import * as popupFullScreenButton from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/PopupFullScreenButton.js";
 import * as carouselModule from "/_content/MOSTComputers.UI.Web.Common/js/Primitives/Carousel.js";
@@ -50,10 +51,13 @@ const searchButtonId = "productSearchButton";
 const searchButtonLoaderId = "productSearchButtonLoader";
 
 const productListItemName = "productListItem";
+const itemProductImageName = "productImage";
+const itemSearchStringPartNameTextName = "productSearchStringPartNameText";
 const itemOpenProductDataPopupButtonName = "openProductDataPopupButton";
 
 const sortingButtonSelectedSortingMethodAttribute = "data-selected-sorting-method";
 
+const itemSearchStringPartNameTextPartNameAttribute = "data-search-string-part";
 const itemOpenProductDataPopupButtonProductIdAttribute = "data-product-id";
 
 const loadingClass = "loading";
@@ -158,9 +162,19 @@ function initItemEvents(productListItems) {
 
     for (const productListItem of productListItems) {
 
+        const itemProductImage = productListItem.querySelector(`[name='${itemProductImageName}']`);
         const itemOpenProductDataPopupButton = productListItem.querySelector(`[name='${itemOpenProductDataPopupButtonName}']`);
+        const itemSearchStringPartNameTextElements = productListItem.querySelectorAll(`[name='${itemSearchStringPartNameTextName}']`);
+
+        if (itemProductImage) {
+            itemProductImage.addEventListener("dblclick", openImageUrlInNewWindow);
+        }
 
         itemOpenProductDataPopupButton.addEventListener("click", openProductDataDialogWithData);
+
+        for (const itemSearchStringPartNameTextElement of itemSearchStringPartNameTextElements) {
+            itemSearchStringPartNameTextElement.addEventListener("click", appendSearchStringPartToSearchInput);
+        }
     }
 }
 
@@ -756,6 +770,30 @@ function getProductSearchOptions(pageNumber = null) {
     };
 }
 
+function openImageUrlInNewWindow(e) {
+
+    const imageUrl = e.currentTarget.src;
+
+    urlUtils.openDataUrlInNewWindow(imageUrl);
+}
+
+function appendSearchStringPartToSearchInput(e) {
+
+    const itemSearchStringPartNameTextElement = e.currentTarget;
+
+    const searchStringPartName
+        = itemSearchStringPartNameTextElement.getAttribute(itemSearchStringPartNameTextPartNameAttribute);
+
+    const searchInput = document.getElementById(searchInputId);
+
+    if (searchInput.value == "") {
+        searchInput.value = searchStringPartName;
+    }
+    else {
+        searchInput.value += " " + searchStringPartName;
+    }
+}
+
 async function openProductDataDialogWithData(e) {
 
     const itemOpenProductDataPopupButton = e.currentTarget;
@@ -781,7 +819,9 @@ async function openProductDataDialogWithData(e) {
 
     productData.initEventsAndCarouselNavigation(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
-    await productData.waitForHtmlContentInCarousel(productDataDialogCarousel);
+    if (productDataDialogCarousel) {
+        await productData.waitForHtmlContentInCarousel(productDataDialogCarousel);
+    }
 
     productDataDialog.showModal();
 

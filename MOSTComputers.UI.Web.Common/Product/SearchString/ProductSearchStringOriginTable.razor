@@ -1,6 +1,10 @@
 ﻿@using MOSTComputers.Services.SearchStringOrigin.Models
 
-<div class="search-origin-table-container">
+@{
+    AdditionalAttributes.TryGetValue("class", out object? additionalClasses);
+}
+
+<div @attributes="AdditionalAttributes" class="search-origin-table-container @additionalClasses">
 
     <table class="search-origin-table table-with-all-borders table-with-small-horizontal-padding-on-cells">
 
@@ -16,8 +20,8 @@
             {
                 SearchStringPartOriginData searchStringPartOriginData = SearchStringOriginDataList[i];
 
-                <tr id="propertiesDisplay_ul_li-@i">
-                    <td>@searchStringPartOriginData.SearchStringPart</td>
+                <tr>
+                    <td @attributes="AdditionalPartNameAttributes">@searchStringPartOriginData.SearchStringPart</td>
                     <td>@(searchStringPartOriginData.Characteristic.Meaning ?? "-")</td>
                 </tr>
             }
@@ -27,4 +31,7 @@
 
 @code {
     [Parameter] public required List<SearchStringPartOriginData> SearchStringOriginDataList { get; set; }
+
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object> AdditionalAttributes { get; set; } = new();
+    [Parameter] public Dictionary<string, object> AdditionalPartNameAttributes { get; set; } = new();
 }

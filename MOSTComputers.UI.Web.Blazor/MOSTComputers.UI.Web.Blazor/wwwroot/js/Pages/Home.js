@@ -44,6 +44,8 @@ const itemShowProductSearchStringPartsPopupButtonName = "showProductSearchString
 const productImagesColumnPlaceholderName = "productImagesColumnPlaceholder";
 const itemOpenPromotionRelatedProductsPopupButtonName = "productListItemOpenPromotionRelatedProductsPopupButton";
 
+const productSearchStringPartsPopupSearchStringPartName = "searchStringPartNameText";
+
 const searchInputTextWithoutOrderSummaryAttribute = "data-search-without-order-summary";
 
 const productRowProductIdAttribute = "data-product-id";
@@ -755,7 +757,9 @@ async function showProductDataPopupAsync(e) {
 
     productData.initEventsAndCarouselNavigation(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
-    await productData.waitForHtmlContentInCarousel(productDataDialogCarousel);
+    if (productDataDialogCarousel) {
+        await productData.waitForHtmlContentInCarousel(productDataDialogCarousel);
+    }
 
     productDataDialog.showModal();
 
@@ -821,7 +825,48 @@ async function showProductSearchStringPartsPopupAsync(e) {
 
     popup.attachCloseEvents(dialog);
 
+    const searchStringPartNameElements = dialog.querySelectorAll(`[name='${productSearchStringPartsPopupSearchStringPartName}']`);
+
+    for (const searchStringPartNameElement of searchStringPartNameElements) {
+        searchStringPartNameElement.addEventListener("click", appendSearchStringPartToSearchInput);
+    }
+
     dialog.showModal();
+}
+
+function appendSearchStringPartToSearchInput(e) {
+
+    const searchStringPartNameElement = e.currentTarget;
+
+    const searchStringPartName = searchStringPartNameElement.textContent;
+
+    const orderSummaryCheckbox = document.getElementById(orderSummaryCheckboxId);
+    const searchInput = document.getElementById(searchInputId);
+
+    let searchInputValue;
+
+    if (orderSummaryCheckbox.checked) {
+
+        searchInputValue = searchInput.getAttribute(searchInputTextWithoutOrderSummaryAttribute);
+    }
+    else {
+        searchInputValue = searchInput.value;
+    }
+
+    if (searchInputValue == "") {
+        searchInputValue = searchStringPartName;
+    }
+    else {
+        searchInputValue += " " + searchStringPartName;
+    }
+
+    if (orderSummaryCheckbox.checked) {
+
+        searchInput.setAttribute(searchInputTextWithoutOrderSummaryAttribute, searchInputValue);
+    }
+    else {
+        searchInput.value = searchInputValue;
+    }
 }
 
 async function getProductXmlPopupDataAsync(productId) {

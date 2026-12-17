@@ -104,6 +104,8 @@ public static class HomePageComponentEndpoints
             manufacturersInSelect = await manufacturerService.GetAllAsync();
         }
 
+        manufacturersInSelect.Sort(CompareManufacturersByName);
+
         IEnumerable<ManufacturerSearchResponse> manufacturerSearchResponses = manufacturersInSelect
             .Select(x => new ManufacturerSearchResponse()
             {
@@ -112,6 +114,17 @@ public static class HomePageComponentEndpoints
             });
 
         return Results.Json(manufacturerSearchResponses, statusCode: 200);
+    }
+
+    public static int CompareManufacturersByName(Manufacturer manufacturer1, Manufacturer manufacturer2)
+    {
+        string? manufacturer1Name = manufacturer1.RealCompanyName;
+        string? manufacturer2Name = manufacturer2.RealCompanyName;
+
+        if (manufacturer1Name == null) return manufacturer2Name == null ? 0 : 1;
+        if (manufacturer2Name == null) return -1;
+
+        return string.Compare(manufacturer1Name, manufacturer2Name, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<IResult> GetProductTableForSearchedProductsAsync(
@@ -289,10 +302,50 @@ public static class HomePageComponentEndpoints
                 .Where(group => group.Key.HasValue)
                 .ToDictionary(group => group.Key!.Value, group => group.ToList());
 
-           return products
-                .OrderBy(x => !DoesProductHaveAnyPromotions(promotionsByProductId, x))
-                .ThenBy(x => x.DisplayOrder ?? int.MaxValue)
-                .ToList();
+            products.Sort((product1, product2) =>
+            {
+                List<Promotion>? product1Promotions = GetProductRelatedPromotions(promotionsByProductId, product1);
+                List<Promotion>? product2Promotions = GetProductRelatedPromotions(promotionsByProductId, product2);
+
+                bool product1HasPromotions = product1Promotions?.Count > 0;
+                bool product2HasPromotions = product2Promotions?.Count > 0;
+
+                if (product1HasPromotions)
+                {
+                    if (!product2HasPromotions) return -1;
+
+                    bool product1PromotionsHaveDiscount = DoPromotionsHaveDiscounts(product1Promotions!);
+                    bool product2PromotionsHaveDiscount = DoPromotionsHaveDiscounts(product2Promotions!);
+
+                    if (product1PromotionsHaveDiscount != product2PromotionsHaveDiscount)
+                    {
+                        if (product1PromotionsHaveDiscount) return -1;
+
+                        return 1;
+                    }
+                }
+                else if (product2HasPromotions)
+                {
+                    return 1;
+                }
+
+                bool product1HasInfoPromotions = DoesProductHaveInfoPromotion(product1);
+                bool product2HasInfoPromotions = DoesProductHaveInfoPromotion(product2);
+
+                if (product1HasInfoPromotions != product2HasInfoPromotions)
+                {
+                    if (product1HasInfoPromotions) return -1;
+
+                    return 1;
+                }
+
+                int product1DisplayOrder = product1.DisplayOrder ?? int.MaxValue;
+                int product2DisplayOrder = product2.DisplayOrder ?? int.MaxValue;
+
+                return product1DisplayOrder.CompareTo(product2DisplayOrder);
+            });
+
+            return products;
         }
 
         return products
@@ -419,7 +472,9 @@ public static class HomePageComponentEndpoints
                     firstFileWithName.FileName!);
             }
 
-            bool hasPromotion = DoesProductHaveAnyPromotions(promotionsByProductId, product);
+            // bool hasPromotion = DoesProductHaveAnyPromotions(promotionsByProductId, product);
+            bool hasRelatedPromotion = DoesProductHaveRelatedPromotion(promotionsByProductId, product);
+            string? infoPromotionPictureUrl = GetProductHaveInfoPromotionUrl(product);
 
             List<SearchStringPartOriginData>? productSearchStringParts
                 = await searchStringOriginService.GetSearchStringPartsAndDataAboutTheirOriginAsync(
@@ -444,7 +499,8 @@ public static class HomePageComponentEndpoints
             ProductList.ProductDisplayData productDisplayData = new()
             {
                 Product = product,
-                NeedsPromotionalBanner = hasPromotion,
+                NeedsPromotionalBanner = hasRelatedPromotion,
+                InfoPromotionPictureUrl = infoPromotionPictureUrl,
                 ProductImageUrl = firstImageUrl,
                 PriceDisplayData = priceDisplayData,
                 SecondaryPriceDisplayData = secondaryPriceDisplayData,
@@ -501,19 +557,8 @@ public static class HomePageComponentEndpoints
             return true;
         }
 
-        if (!promotionsByProductId.TryGetValue(product.Id, out List<Promotion>? promotions)) return false;
-
-        foreach (Promotion? promotion in promotions)
-        {
-            if ((promotion.Id == product.PromotionPid || promotion.Id == product.PromotionRid)
-                && IsPromotionNotExpired(promotion))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+        return DoesProductHaveRelatedPromotion(promotionsByProductId, product);
+    } 
 
     private static bool DoesProductHaveInfoPromotion(Product product)
     {
@@ -534,10 +579,84 @@ public static class HomePageComponentEndpoints
         return true;
     }
 
+    private static string? GetProductHaveInfoPromotionUrl(Product product)
+    {
+        if (product.AlertExpireDate is not null && product.AlertExpireDate < DateTime.Now) return null;
+
+        int? promotionPictureId = product.AlertPictureId;
+
+        if (promotionPictureId is null || promotionPictureId <= 0)
+        {
+            promotionPictureId = product.PromotionPictureId;
+        }
+
+        if (promotionPictureId is null || promotionPictureId <= 0)
+        {
+            return null;
+        }
+
+        return PromotionPictureSource.GetPromotionPictureSource(promotionPictureId);
+    }
+
+    private static bool DoesProductHaveRelatedPromotion(Dictionary<int, List<Promotion>> promotionsByProductId, Product product)
+    {
+        if (!promotionsByProductId.TryGetValue(product.Id, out List<Promotion>? promotions)) return false;
+
+        foreach (Promotion? promotion in promotions)
+        {
+            if ((promotion.Id == product.PromotionPid || promotion.Id == product.PromotionRid)
+                && IsPromotionNotExpired(promotion))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<Promotion>? GetProductRelatedPromotions(
+        Dictionary<int, List<Promotion>> promotionsByProductId,
+        Product product)
+    {
+        if (!promotionsByProductId.TryGetValue(product.Id, out List<Promotion>? promotions)) return null;
+
+        List<Promotion>? output = null;
+
+        foreach (Promotion? promotion in promotions)
+        {
+            if ((promotion.Id == product.PromotionPid || promotion.Id == product.PromotionRid)
+                && IsPromotionNotExpired(promotion))
+            {
+                output ??= new();
+
+                output.Add(promotion);
+            }
+        }
+
+        return output;
+    }
+
     private static bool IsPromotionNotExpired(Promotion promotion)
     {
         return (promotion.StartDate is null || promotion.StartDate <= DateTime.Now)
             && (promotion.ExpirationDate is null || promotion.ExpirationDate >= DateTime.Now);
+    }
+
+    private static bool DoPromotionsHaveDiscounts(List<Promotion> promotions)
+    {
+        if (promotions.Count == 0) return false;
+
+        foreach (Promotion promotion in promotions)
+        {
+            if (DoesPromotionHaveDiscount(promotion)) return true;
+        }
+
+        return false;
+    }
+
+    private static bool DoesPromotionHaveDiscount(Promotion promotion)
+    {
+        return promotion.DiscountEUR > 0M || promotion.DiscountUSD > 0M;
     }
 
     private static async Task<IResult> GetProductDataPopupAsync(
