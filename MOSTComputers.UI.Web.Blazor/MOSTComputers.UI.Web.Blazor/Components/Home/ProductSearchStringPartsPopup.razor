@@ -10,7 +10,7 @@
 <Popup IsVisible="ProductSearchStringPartsPopupData.IsVisible"
     PopupMarginOptions="PopupMarginOptions">
     <HeaderContent>
-        <div class="full-parent-width full-parent-height d-flex flex-row align-items-center">
+        <div class="popup-header">
 
             @if (product.Manufacturer is not null)
             {
@@ -28,7 +28,15 @@
     </HeaderContent>
 
     <ChildContent>
-        <ProductSearchStringOriginTable SearchStringOriginDataList="ProductSearchStringPartsPopupData.SearchStringOriginDataList" />
+        <div>
+            <ProductSearchStringOriginTable
+                SearchStringOriginDataList="ProductSearchStringPartsPopupData.SearchStringOriginDataList"
+                AdditionalPartNameAttributes='new()
+                {
+                    ["name"] = "searchStringPartNameText",
+                    ["class"] = "search-string-part-name-text"
+                }' />
+        </div>
     </ChildContent>
 </Popup>
 

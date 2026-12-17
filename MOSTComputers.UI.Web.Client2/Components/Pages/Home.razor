@@ -7,6 +7,7 @@
 @using MOSTComputers.Services.ProductRegister.Services.Products.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Contracts
 @using MOSTComputers.Services.ProductRegister.Services.Promotions.Groups.Contracts
+@using MOSTComputers.Services.SearchStringOrigin.Services.Contracts
 @using MOSTComputers.UI.Web.Client2.Components.Home
 @using MOSTComputers.UI.Web.Common
 @using static MOSTComputers.UI.Web.Client2.Components.Home.HomePageComponentEndpoints
@@ -19,6 +20,7 @@
 @inject IPromotionService PromotionService
 @inject IGroupPromotionReadService GroupPromotionService
 @inject IGroupPromotionImageFileDataService GroupPromotionImageFileDataService
+@inject ISearchStringOriginService SearchStringOriginService
 @inject ICurrencyVATPercentageProvider CurrencyVATPercentageProvider
 @inject ICurrencyVATService CurrencyVATService
 @inject ICurrencyConversionService CurrencyConversionService
@@ -222,7 +224,7 @@
 </div>
 
 <SearchHelpPopup PopupId="searchHelpPopup"
-    MarginOptions='new() { Left = "24vw", Right = "24vw", Top = "20vh", Bottom = "50vh" }'>
+    MarginOptions='new() { Left = "24vw", Right = "24vw", Top = "20vh", Bottom = "49vh" }'>
 </SearchHelpPopup>
 
 <AntiforgeryToken />
@@ -248,6 +250,8 @@
         _categoriesInSelect = await CategoryService.GetAllAsync();
         _manufacturersInSelect = await ManufacturerService.GetAllWithActiveProductsAsync();
 
+        _manufacturersInSelect.Sort(HomePageComponentEndpoints.CompareManufacturersByName);
+
         bool hasValidPageNumber = int.TryParse(PageNumber, out int pageNumber);
 
         ProductSearchOptions productSearchOptions = new()
@@ -260,6 +264,7 @@
             ProductSearchService,
             ProductImageFileReadService,
             PromotionService,
+            SearchStringOriginService,
             CurrencyVATPercentageProvider,
             CurrencyVATService,
             CurrencyConversionService);
@@ -335,5 +340,5 @@
         };
 
         return model;
-    }
+    } 
 }

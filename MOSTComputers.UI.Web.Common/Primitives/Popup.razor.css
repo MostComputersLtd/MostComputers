@@ -50,6 +50,7 @@
 }
 
 .popup-close-button {
+    box-sizing: border-box;
     min-width: 1.5em;
     min-height: 1.5em;
     width: 1em;

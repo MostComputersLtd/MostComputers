@@ -1,5 +1,6 @@
 @using MOSTComputers.Models.Common
 @using MOSTComputers.Models.Product.Models
+@using MOSTComputers.Services.SearchStringOrigin.Models
 @using static MOSTComputers.UI.Web.Common.Utils.DataToTextConversion;
 
 @foreach (ProductDisplayData productData in Products)
@@ -10,7 +11,7 @@
 
     if (product.Status is not null)
     {
-        string? statusStringFromProduct = GetStringFromProductStatus(product.Status.Value);
+        string? statusStringFromProduct = GetDisplayTextFromProductStatus(product.Status.Value);
 
         if (statusStringFromProduct is not null)
         {
@@ -26,9 +27,19 @@
                 <div class="product-promotion-banner">ПРОМОЦИЯ!</div>
             }
 
+            @if (productData.InfoPromotionPictureUrl != null)
+            {
+                <div class="product-info-promotion-banner">
+                    <img width="80" height="20" src="@productData.InfoPromotionPictureUrl" />
+                </div>
+            }
+
             @if (productData.ProductImageUrl is not null)
             {
-                <img src="@productData.ProductImageUrl" class="product-image" title="Image For Product (ID: @(product.Id))"/>
+                <img name="productImage"
+                    src="@productData.ProductImageUrl"
+                    class="product-image"
+                    title="Image For Product (ID: @(product.Id))" />
             }
         </div>
 
@@ -38,6 +49,26 @@
         }
 
         <p class="product-id">ID: @(product.Id) @(statusString)</p>
+
+        <div class="product-search-string-info">
+            @if (productData.ProductSearchStringParts?.Count > 0)
+            {
+                <ul class="product-search-string-list">
+                    @foreach (SearchStringPartOriginData searchStringPart in productData.ProductSearchStringParts)
+                    {
+                        <li class="product-search-string-list-item">
+
+                            <p name="productSearchStringPartNameText" class="product-search-string-part-name-text"
+                                data-search-string-part="@searchStringPart.SearchStringPart">
+                                @searchStringPart.SearchStringPart:
+                            </p>
+
+                            <p class="product-search-string-part-meaning-text">@searchStringPart.Characteristic.Meaning</p>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
 
         <div class="product-caption">
             <div class="product-price-data">
@@ -102,10 +133,22 @@
     {
         public required Product Product { get; set; }
         public bool NeedsPromotionalBanner { get; set; } = false;
+        public string? InfoPromotionPictureUrl { get; set; }
         public string? ProductImageUrl { get; set; }
         public PriceDisplayData? PriceDisplayData { get; set; }
         public PriceDisplayData? SecondaryPriceDisplayData { get; set; }
+        public List<SearchStringPartOriginData>? ProductSearchStringParts { get; set; }
     }
 
     [Parameter, EditorRequired] public required List<ProductDisplayData> Products { get; set; }
+
+    private static string GetDisplayTextFromProductStatus(ProductStatus productStatusEnum)
+    {
+        return productStatusEnum switch
+        {
+            ProductStatus.Available => "В наличност",
+            ProductStatus.Call => "Обадете се",
+            _ => throw new InvalidOperationException()
+        };
+    }
 }

@@ -399,7 +399,9 @@ async function showProductDataPopupAsync() {
 
     productData.initEventsAndCarouselNavigation(productDataDialogCarousel, productDataCommon.openGroupPromotionRelatedProductsPopup);
 
-    await productData.waitForHtmlContentInCarousel(productDataDialogCarousel);
+    if (productDataDialogCarousel) {
+        await productData.waitForHtmlContentInCarousel(productDataDialogCarousel);
+    }
 
     dialog.showModal();
 
