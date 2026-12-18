@@ -473,7 +473,8 @@ public static class HomePageComponentEndpoints
             }
 
             // bool hasPromotion = DoesProductHaveAnyPromotions(promotionsByProductId, product);
-            bool hasRelatedPromotion = DoesProductHaveRelatedPromotion(promotionsByProductId, product);
+            // bool hasRelatedPromotion = DoesProductHaveRelatedPromotion(promotionsByProductId, product);
+            List<Promotion>? relatedPromotions = GetProductRelatedPromotions(promotionsByProductId, product);
             string? infoPromotionPictureUrl = GetProductHaveInfoPromotionUrl(product);
 
             List<SearchStringPartOriginData>? productSearchStringParts
@@ -499,7 +500,8 @@ public static class HomePageComponentEndpoints
             ProductList.ProductDisplayData productDisplayData = new()
             {
                 Product = product,
-                NeedsPromotionalBanner = hasRelatedPromotion,
+                // NeedsPromotionalBanner = hasRelatedPromotion,
+                RelatedPromotions = relatedPromotions,
                 InfoPromotionPictureUrl = infoPromotionPictureUrl,
                 ProductImageUrl = firstImageUrl,
                 PriceDisplayData = priceDisplayData,

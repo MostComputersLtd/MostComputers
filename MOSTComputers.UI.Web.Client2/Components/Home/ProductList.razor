@@ -1,5 +1,6 @@
 @using MOSTComputers.Models.Common
 @using MOSTComputers.Models.Product.Models
+@using MOSTComputers.Models.Product.Models.Promotions
 @using MOSTComputers.Services.SearchStringOrigin.Models
 @using static MOSTComputers.UI.Web.Common.Utils.DataToTextConversion;
 
@@ -22,9 +23,51 @@
     <li name="productListItem" class="product-list-item">
         <div class="product-image-container">
 
-            @if (productData.NeedsPromotionalBanner)
+            @if (productData.RelatedPromotions?.Count > 0)
             {
-                <div class="product-promotion-banner">ПРОМОЦИЯ!</div>
+                Promotion firstPromotion = productData.RelatedPromotions[0];
+
+                <div class="product-promotion-banner">
+
+                    <p>ПРОМОЦИЯ!</p>
+
+                    @if (firstPromotion.DiscountEUR is not null && firstPromotion.DiscountEUR > 0.00M)
+                    {
+                        <p class="promotion-info-text">@firstPromotion.DiscountEUR @GetPriceSuffixStringFromCurrency(Currency.EUR)</p>
+                    }
+                    else if (firstPromotion.DiscountUSD is not null && firstPromotion.DiscountUSD > 0.00M)
+                    {
+                        <p class="promotion-info-text">@firstPromotion.DiscountUSD @GetPriceSuffixStringFromCurrency(Currency.USD)</p>
+                    }
+
+                    @if (firstPromotion.ExpirationDate is not null)
+                    {
+                        string expirationDateString;
+
+                        if (firstPromotion.ExpirationDate.Value.TimeOfDay == TimeSpan.Zero)
+                        {
+                            expirationDateString = firstPromotion.ExpirationDate.Value.ToString("d");
+                        }
+                        else
+                        {
+                            expirationDateString = firstPromotion.ExpirationDate.Value.ToString();
+                        }
+
+                        <p class="promotion-info-text">Until: @expirationDateString</p>
+                    }
+
+                    @if (firstPromotion.ExpQuantity is not null && firstPromotion.ExpQuantity > 0)
+                    {
+                        <p class="promotion-info-text">Expire Qty: @firstPromotion.ExpQuantity</p>
+                    }
+
+                    @if (productData.RelatedPromotions.Count > 1)
+                    {
+                        int additionalPromotionsCount = productData.RelatedPromotions.Count - 1;
+
+                        <p class="promotion-info-text">(+@additionalPromotionsCount)</p>
+                    }
+                </div>
             }
 
             @if (productData.InfoPromotionPictureUrl != null)
@@ -132,7 +175,8 @@
     public class ProductDisplayData
     {
         public required Product Product { get; set; }
-        public bool NeedsPromotionalBanner { get; set; } = false;
+        // public bool NeedsPromotionalBanner { get; set; } = false;
+        public List<Promotion>? RelatedPromotions { get; set; } = null;
         public string? InfoPromotionPictureUrl { get; set; }
         public string? ProductImageUrl { get; set; }
         public PriceDisplayData? PriceDisplayData { get; set; }
