@@ -213,14 +213,17 @@ public static class HomePageComponentEndpoints
 
         List<Product>? productsToAdd = null;
 
-        if (productSearchOptions.SortingMethod != null)
+        bool sortProductsFromSecondCategoryUp = productSearchRequest.CategoryId == null
+            && productSearchRequest.ManufacturerId == null
+            && string.IsNullOrWhiteSpace(productSearchRequest.UserInputString);
+
+        if (productSearchOptions.SortingMethod != null
+            && productSearchOptions.SortingMethod != ProductSearchSortingOptions.Default)
         {
             products = await SortProductsAsync(
-                promotionService, currencyConversionService, products, productSearchOptions.SortingMethod.Value);
+                promotionService, currencyConversionService, products, productSearchOptions.SortingMethod.Value, sortProductsFromSecondCategoryUp);
         }
-        else if (productSearchRequest.CategoryId == null
-            && productSearchRequest.ManufacturerId == null
-            && string.IsNullOrWhiteSpace(productSearchRequest.UserInputString))
+        else if (sortProductsFromSecondCategoryUp)
         {
             SortProductsFromSecondCategoryUp(products);
         }
@@ -236,7 +239,8 @@ public static class HomePageComponentEndpoints
         IPromotionService promotionService,
         ICurrencyConversionService currencyConversionService,
         List<Product> products,
-        ProductSearchSortingOptions productSearchSortingOptions)
+        ProductSearchSortingOptions productSearchSortingOptions,
+        bool sortProductsFromSecondCategoryUp)
     {
         if (products.Count == 0 || productSearchSortingOptions == ProductSearchSortingOptions.Default) return products;
 
@@ -278,14 +282,25 @@ public static class HomePageComponentEndpoints
                     product2Price = result2.AsT0;
                 }
 
+                int priceComparison;
+
                 if (productSearchSortingOptions == ProductSearchSortingOptions.PriceDescending)
                 {
-                    return product2Price.CompareTo(product1Price);
+                    priceComparison = product2Price.CompareTo(product1Price);
                 }
                 else
                 {
-                    return product1Price.CompareTo(product2Price);
+                    priceComparison = product1Price.CompareTo(product2Price);
                 }
+
+                if (priceComparison != 0) return priceComparison;
+
+                if (sortProductsFromSecondCategoryUp)
+                {
+                    return CompareProductsFromSecondCategoryUp(product1, product2);
+                }
+
+                return CompareProductsByDisplayOrderOrId(product1, product2);
             });
 
             return products;
@@ -310,49 +325,63 @@ public static class HomePageComponentEndpoints
                 bool product1HasPromotions = product1Promotions?.Count > 0;
                 bool product2HasPromotions = product2Promotions?.Count > 0;
 
+                int hasPromotionsComparison = product2HasPromotions.CompareTo(product1HasPromotions);
+
+                if (hasPromotionsComparison != 0) return hasPromotionsComparison;
+
                 if (product1HasPromotions)
                 {
-                    if (!product2HasPromotions) return -1;
-
                     bool product1PromotionsHaveDiscount = DoPromotionsHaveDiscounts(product1Promotions!);
                     bool product2PromotionsHaveDiscount = DoPromotionsHaveDiscounts(product2Promotions!);
 
-                    if (product1PromotionsHaveDiscount != product2PromotionsHaveDiscount)
-                    {
-                        if (product1PromotionsHaveDiscount) return -1;
+                    int hasDiscountsComparison = product2PromotionsHaveDiscount.CompareTo(product1PromotionsHaveDiscount);
 
-                        return 1;
-                    }
-                }
-                else if (product2HasPromotions)
-                {
-                    return 1;
+                    if (hasDiscountsComparison != 0) return hasDiscountsComparison;
                 }
 
                 bool product1HasInfoPromotions = DoesProductHaveInfoPromotion(product1);
                 bool product2HasInfoPromotions = DoesProductHaveInfoPromotion(product2);
 
-                if (product1HasInfoPromotions != product2HasInfoPromotions)
-                {
-                    if (product1HasInfoPromotions) return -1;
+                int hasInfoPromotionsComparison = product2HasInfoPromotions.CompareTo(product1HasInfoPromotions);
 
-                    return 1;
+                if (hasInfoPromotionsComparison != 0) return hasInfoPromotionsComparison;
+
+                if (sortProductsFromSecondCategoryUp)
+                {
+                    return CompareProductsFromSecondCategoryUp(product1, product2);
                 }
 
-                int product1DisplayOrder = product1.DisplayOrder ?? int.MaxValue;
-                int product2DisplayOrder = product2.DisplayOrder ?? int.MaxValue;
-
-                return product1DisplayOrder.CompareTo(product2DisplayOrder);
+                return CompareProductsByDisplayOrderOrId(product1, product2);
             });
 
             return products;
         }
 
-        return products
-            .OrderBy(x => string.IsNullOrWhiteSpace(x.Name))
-            .ThenBy(x => x.Name)
-            .ThenBy(x => x.DisplayOrder ?? int.MaxValue)
-            .ToList();
+        products.Sort((product1, product2) =>
+        {
+            bool product1NameIsEmpty = string.IsNullOrWhiteSpace(product1.Name);
+            bool product2NameIsEmpty = string.IsNullOrWhiteSpace(product2.Name);
+
+            int nameEmptyComparison = product1NameIsEmpty.CompareTo(product2NameIsEmpty);
+
+            if (nameEmptyComparison != 0) return nameEmptyComparison;
+
+            if (!product1NameIsEmpty)
+            {
+                int nameComparison = string.Compare(product1.Name, product2.Name, StringComparison.OrdinalIgnoreCase);
+
+                if (nameComparison != 0) return nameComparison;
+            }
+
+            if (sortProductsFromSecondCategoryUp)
+            {
+                return CompareProductsFromSecondCategoryUp(product1, product2);
+            }
+
+            return CompareProductsByDisplayOrderOrId(product1, product2);
+        });
+
+        return products;
     }
 
     private static void SortProductsFromSecondCategoryUp(List<Product> products)
@@ -369,6 +398,11 @@ public static class HomePageComponentEndpoints
 
         if (categoryComparison != 0) return categoryComparison;
 
+        return CompareProductsByDisplayOrderOrId(product1, product2);
+    }
+
+    private static int CompareProductsByDisplayOrderOrId(Product product1, Product product2)
+    {
         int displayOrder1 = product1.DisplayOrder ?? int.MaxValue;
         int displayOrder2 = product2.DisplayOrder ?? int.MaxValue;
 
